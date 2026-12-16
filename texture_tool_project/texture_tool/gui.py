@@ -32,9 +32,10 @@ from PIL import Image, ImageTk
 from .__main__ import save_maps
 from .i18n import LANGUAGES, system_language, translate, translate_data
 from .maps import (ambient_occlusion, default_lighting_sigma, height_map_steps,
-                   normal_map)
+                   normal_map, opengl_normal_map, to_uint8_gray)
 from .operations import FFT_MIN_KERNEL, gaussian_kernel_1d, histogram, sobel
-from .preview import build_preview_data, compare, light_direction, shade
+from .preview import (build_preview_data, compare, light_direction, main_area_width,
+                      shade)
 
 PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAMPLE_TEXTURE = os.path.join(PROJECT_FOLDER, "examples", "stone.png")
@@ -53,9 +54,7 @@ TEST_SUMMARY = re.compile(r"(\d+)/(\d+) tests passed")
 def pil_image(array):
     """Convert a NumPy array to a Pillow image: 0-1 float -> gray, uint8 -> as it is."""
     array = np.asarray(array)
-    if array.dtype != np.uint8:
-        array = (np.clip(array, 0, 1) * 255).astype(np.uint8)
-    return Image.fromarray(array)
+    return Image.fromarray(array if array.dtype == np.uint8 else to_uint8_gray(array))
 
 
 def fit(image, width, height):
@@ -192,15 +191,11 @@ class App:
         self.texts = {name: tk.StringVar() for name in
                       ("status", "input", "time", "tests", "verify", "tiling",
                        "stage", "percent")}
-        self.messages = {}
+        self.messages = {name: (None, {}) for name in self.texts}
         self.set_text("status", "status_ready")
         self.set_text("input", "no_image")
-        self.set_text("time", None)
         self.set_text("tests", "tests_intro")
         self.set_text("verify", "verify_intro")
-        self.set_text("tiling", None)
-        self.set_text("stage", None)
-        self.set_text("percent", None)
         self.progress_value = tk.DoubleVar(value=0.0)
 
         top = ttk.Frame(root)
@@ -349,6 +344,15 @@ class App:
         self.notebook.add(tab, text=f"  {self.t(key)}  ")
         return tab
 
+    def _job_header(self, tab, key, command, text_name):
+        """Top row of a tab that runs a background job: a big button and its status text."""
+        top = ttk.Frame(tab)
+        top.pack(fill="x")
+        button = ttk.Button(top, text=self.t(key), style="Big.TButton", command=command)
+        button.pack(side="left")
+        ttk.Label(top, textvariable=self.texts[text_name], wraplength=1000).pack(side="left", padx=12)
+        return button
+
     # ==================================================================== 1. Maps
 
     def _maps_tab(self):
@@ -438,8 +442,8 @@ class App:
     def _parameters(self):
         """Read and validate the values in the interface; raise ValueError if invalid."""
         try:
-            sigmas = [float(s) for s in self.sigmas.get().replace(",", " ").split()]
-            weights = [float(s) for s in self.weights.get().replace(",", " ").split()]
+            sigmas, weights = ([float(s) for s in v.get().replace(",", " ").split()]
+                               for v in (self.sigmas, self.weights))
             lighting_sigma = (float(self.lighting_sigma.get())
                               if self.lighting_sigma.get().strip() else None)
             strength, ao_sigma = float(self.strength.get()), float(self.ao_sigma.get())
@@ -503,9 +507,8 @@ class App:
             seconds = time.perf_counter() - t
             gx, gy = sobel(h, p["tile"])
             advance()
-            # The preview always interprets the normal map in the OpenGL style.
-            normal_gl = normal_map(h, p["strength"], False, p["tile"]) if p["flip_y"] else normal
-            preview = build_preview_data(rgb, h, normal_gl)
+            preview = build_preview_data(
+                rgb, h, opengl_normal_map(h, normal, p["strength"], p["flip_y"], p["tile"]))
             advance()
             return dict(p=p, steps=steps, normal=normal, ao=ao, gx=gx, gy=gy, seconds=seconds,
                         rgb=rgb, preview=preview)
@@ -586,8 +589,10 @@ class App:
         outer, self.steps_frame, self.steps_canvas = scrollable_frame(tab)
         outer.pack(fill="both", expand=True)
 
-    def _card(self, index, title, description, image=None):
-        """A step card: title, image and a one-sentence explanation."""
+    def _card(self, title, description, image=None):
+        """A step card: title, image and a one-sentence explanation. Cards are
+        numbered in the order they are added."""
+        index = len(self.steps_frame.winfo_children())
         card = ttk.Frame(self.steps_frame, padding=6, relief="groove")
         card.grid(row=index // 5, column=index % 5, padx=5, pady=5, sticky="n")
         ttk.Label(card, text=f"{index + 1}. {title}", style="Heading.TLabel",
@@ -599,9 +604,9 @@ class App:
         ttk.Label(card, text=description, wraplength=CARD_SIZE, foreground="#444").pack(anchor="w")
         return card
 
-    def _histogram_card(self, index, title, description, gray):
+    def _histogram_card(self, title, description, gray):
         """Draw the histogram as bars on a canvas (256 bins)."""
-        card = self._card(index, title, description)
+        card = self._card(title, description)
         canvas = tk.Canvas(card, width=CARD_SIZE, height=120, bg="white", highlightthickness=0)
         canvas.pack(before=card.winfo_children()[1], pady=3)
         counts = histogram(gray).astype(np.float64)
@@ -615,19 +620,13 @@ class App:
             child.destroy()
         r = self.result
         steps, p = r["steps"], r["p"]
-        index = 0
 
-        def add(name, array, suffix="", **values):
-            nonlocal index
-            self._card(index, self.t(f"step_{name}_title", **values),
-                       self.t(f"step_{name}_desc", **values) + suffix, pil_image(array))
-            index += 1
+        def add(name, array, suffix="", desc=None, **values):
+            self._card(self.t(f"step_{name}_title", **values),
+                       self.t(desc or f"step_{name}_desc", **values) + suffix, pil_image(array))
 
         def add_histogram(name, gray):
-            nonlocal index
-            self._histogram_card(index, self.t(f"step_{name}_title"),
-                                 self.t(f"step_{name}_desc"), gray)
-            index += 1
+            self._histogram_card(self.t(f"step_{name}_title"), self.t(f"step_{name}_desc"), gray)
 
         add("original", r["rgb"])
         add("gray", steps["gray"] / 255)
@@ -642,10 +641,7 @@ class App:
         add_histogram("hist_after", steps["equalized"] * 255)
         for sigma, weight, blurred in steps["scales"]:
             add("scale", blurred, sigma=f"{sigma:g}", weight=f"{weight:g}")
-        self._card(index, self.t("step_height_title"),
-                   self.t("step_height_desc_inverted" if p["invert"] else "step_height_desc"),
-                   pil_image(steps["height"]))
-        index += 1
+        add("height", steps["height"], desc="step_height_desc_inverted" if p["invert"] else None)
         add("gx", gradient_image(r["gx"]))
         add("gy", gradient_image(r["gy"]))
         add("normal", r["normal"], strength=f"{p['strength']:g}",
@@ -671,10 +667,9 @@ class App:
 
     def _prepare_preview_images(self):
         dw, dh = self.preview["size"]
-        self.preview_normal = ImageTk.PhotoImage(
-            Image.fromarray(self.preview["normal_rgb"]).resize((dw, dh), Image.LANCZOS))
-        self.preview_height = ImageTk.PhotoImage(
-            Image.fromarray(self.preview["height_rgb"]).resize((dw, dh), Image.LANCZOS))
+        self.preview_normal, self.preview_height = (
+            ImageTk.PhotoImage(Image.fromarray(self.preview[key]).resize((dw, dh), Image.LANCZOS))
+            for key in ("normal_rgb", "height_rgb"))
         self.mouse = (dw // 4, dh // 4)              # at the start the light comes from the top left
 
     def _on_mouse_move(self, event):
@@ -693,7 +688,7 @@ class App:
             return
         dw, dh = self.preview["size"]
         mode = self.mode.get()
-        width = 2 * dw + MARGIN if mode == 4 else dw
+        width = main_area_width(self.preview, mode)
         light = light_direction(self.mouse[0], self.mouse[1], width / 2, dh / 2, max(dw, dh) / 2)
         self.light_text.set(self.t("light_info", x=light[0], y=light[1], z=light[2]))
 
@@ -750,11 +745,8 @@ class App:
             n = int(self.tiling_repeat.get())
         except (ValueError, tk.TclError):
             n = 3
-        image = pil_image(array)
-        tiled = Image.new(image.mode, (image.width * n, image.height * n))
-        for i in range(n):
-            for j in range(n):
-                tiled.paste(image, (j * image.width, i * image.height))
+        image = np.asarray(pil_image(array))
+        tiled = Image.fromarray(np.tile(image, (n, n) + (1,) * (image.ndim - 2)))
         show_on_label(self.tiling_label, fit(tiled, 620, 620))
         mode_key = "tile_on" if r["p"]["tile"] else "tile_off"
         self.set_text("tiling", "tiling_info", n=n, mode=lambda: self.t(mode_key))
@@ -763,12 +755,7 @@ class App:
 
     def _tests_tab(self):
         tab = self._add_tab("tab_tests")
-        top = ttk.Frame(tab)
-        top.pack(fill="x")
-        self.test_button = ttk.Button(top, text=self.t("run_tests"), style="Big.TButton",
-                                      command=self.run_tests)
-        self.test_button.pack(side="left")
-        ttk.Label(top, textvariable=self.texts["tests"], wraplength=1000).pack(side="left", padx=12)
+        self.test_button = self._job_header(tab, "run_tests", self.run_tests, "tests")
         frame = ttk.Frame(tab)
         frame.pack(fill="both", expand=True, pady=8)
         self.test_output = tk.Text(frame, font=("Consolas", 10), wrap="none")
@@ -823,12 +810,7 @@ class App:
 
     def _verify_tab(self):
         tab = self._add_tab("tab_verify")
-        top = ttk.Frame(tab)
-        top.pack(fill="x")
-        self.verify_button = ttk.Button(top, text=self.t("run_verify"), style="Big.TButton",
-                                        command=self.run_verification)
-        self.verify_button.pack(side="left")
-        ttk.Label(top, textvariable=self.texts["verify"], wraplength=1000).pack(side="left", padx=12)
+        self.verify_button = self._job_header(tab, "run_verify", self.run_verification, "verify")
 
         ttk.Label(tab, text=self.t("accuracy_title"), style="Heading.TLabel").pack(
             anchor="w", pady=(12, 2))

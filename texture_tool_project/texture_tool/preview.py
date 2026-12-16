@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 
-from .maps import ambient_occlusion
+from .maps import ambient_occlusion, to_uint8_gray
 
 MAIN_SIZE = 512        # longest side of the main area (pixels)
 THUMB_SIZE = 150       # side of the small previews on the right
@@ -96,7 +96,7 @@ def build_preview_data(rgb, height, normal_rgb):
     rgb = np.asarray(rgb)
     if rgb.ndim == 2:
         rgb = np.stack([rgb] * 3, axis=-1)
-    height_rgb = np.stack([(height * 255).astype(np.uint8)] * 3, axis=-1)
+    height_rgb = np.stack([to_uint8_gray(height)] * 3, axis=-1)
     flat_normals = np.zeros((dh, dw, 3))
     flat_normals[..., 2] = 1.0
     return {
@@ -145,13 +145,9 @@ def _label(pygame, screen, font, text, x, y):
 
 def make_thumbnails(pygame, data):
     """Build once the three small preview surfaces of the right panel."""
-    thumbnails = []
-    for name, key in (("Original", "original_rgb"), ("Height", "height_rgb"),
-                      ("Normal", "normal_rgb")):
-        surface = pygame.transform.smoothscale(_surface(pygame, data[key]),
-                                               (THUMB_SIZE, THUMB_SIZE))
-        thumbnails.append((name, surface))
-    return thumbnails
+    return [(name, pygame.transform.smoothscale(_surface(pygame, data[key]), (THUMB_SIZE, THUMB_SIZE)))
+            for name, key in (("Original", "original_rgb"), ("Height", "height_rgb"),
+                              ("Normal", "normal_rgb"))]
 
 
 def draw_frame(pygame, screen, data, thumbnails, font, mode, mouse):
@@ -169,13 +165,13 @@ def draw_frame(pygame, screen, data, thumbnails, font, mode, mouse):
     if mode == COMPARE_MODE:
         plain, mapped = compare(data, light)
         right_x = main_x + dw + MARGIN
-        screen.blit(_surface(pygame, (plain * 255).astype(np.uint8)), (main_x, main_y))
-        screen.blit(_surface(pygame, (mapped * 255).astype(np.uint8)), (right_x, main_y))
+        screen.blit(_surface(pygame, to_uint8_gray(plain)), (main_x, main_y))
+        screen.blit(_surface(pygame, to_uint8_gray(mapped)), (right_x, main_y))
         _label(pygame, screen, font, "Plain texture (no maps)", main_x + 6, main_y + 6)
         _label(pygame, screen, font, "With normal + height (AO)", right_x + 6, main_y + 6)
         title = f"4: Comparison   {light_text}"
     elif mode == 1:
-        image = (shade(data["color"], data["normals"], light) * 255).astype(np.uint8)
+        image = to_uint8_gray(shade(data["color"], data["normals"], light))
         screen.blit(_surface(pygame, image), (main_x, main_y))
         title = f"1: Texture x lighting   {light_text}"
     else:

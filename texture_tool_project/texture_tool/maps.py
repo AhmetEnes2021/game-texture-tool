@@ -126,6 +126,12 @@ def normal_map(height, strength=2.0, flip_y=False, tile=False):
     return np.clip(color, 0, 255).astype(np.uint8)
 
 
+def opengl_normal_map(height, normal_rgb, strength, flip_y, tile=False):
+    """The normal map in OpenGL style (Y up), as the light preview expects it:
+    the given map itself, or recomputed without the flip if it was flipped."""
+    return normal_map(height, strength, False, tile) if flip_y else normal_rgb
+
+
 def ambient_occlusion(height, sigma=8.0, tile=False, progress=None):
     """Build a simple ambient occlusion map.
 
@@ -144,5 +150,5 @@ def ambient_occlusion(height, sigma=8.0, tile=False, progress=None):
 
 
 def to_uint8_gray(array_01):
-    """Convert a map in the 0-1 range to 8-bit gray that can be saved."""
+    """Convert a map in the 0-1 range (gray or color) to 8 bits, rounding."""
     return np.clip(np.floor(array_01 * 255.0 + 0.5), 0, 255).astype(np.uint8)

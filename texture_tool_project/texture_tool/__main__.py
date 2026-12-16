@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from .maps import (DEFAULT_SIGMAS, DEFAULT_WEIGHTS, ambient_occlusion,
-                   height_map, normal_map, to_uint8_gray)
+                   height_map, normal_map, opengl_normal_map, to_uint8_gray)
 
 
 def build_parser():
@@ -44,15 +44,13 @@ def save_maps(folder, name, height, normal_rgb, ao=None):
     """Save the maps as 8-bit PNG files and return their paths.
     Shared so that the command line and the interface use the same file names."""
     os.makedirs(folder, exist_ok=True)
-    paths = {
-        "height": os.path.join(folder, f"{name}_height.png"),
-        "normal": os.path.join(folder, f"{name}_normal.png"),
-    }
-    Image.fromarray(to_uint8_gray(height)).save(paths["height"])
-    Image.fromarray(normal_rgb).save(paths["normal"])
+    images = {"height": to_uint8_gray(height), "normal": normal_rgb}
     if ao is not None:
-        paths["ao"] = os.path.join(folder, f"{name}_ao.png")
-        Image.fromarray(to_uint8_gray(ao)).save(paths["ao"])
+        images["ao"] = to_uint8_gray(ao)
+    paths = {}
+    for kind, image in images.items():
+        paths[kind] = os.path.join(folder, f"{name}_{kind}.png")
+        Image.fromarray(image).save(paths[kind])
     return paths
 
 
@@ -85,9 +83,8 @@ def main(argv=None):
 
     if args.preview:
         from .preview import run_preview
-        # The preview always interprets the normal map in OpenGL style.
-        preview_normal = normal_map(height, args.strength, False, args.tile) if args.flip_y else normal
-        return run_preview(rgb, height, preview_normal)
+        return run_preview(rgb, height, opengl_normal_map(height, normal, args.strength,
+                                                           args.flip_y, args.tile))
     return 0
 
 

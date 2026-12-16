@@ -32,6 +32,14 @@ def _image(size=256):
     return RNG.random((size, size)) * 255.0
 
 
+def _cv_gaussian(g, sigma):
+    """OpenCV's Gaussian blur with the same kernel size (2*ceil(3 sigma)+1) and
+    the same padding as ours."""
+    k = len(gaussian_kernel_1d(sigma))
+    return cv2.GaussianBlur(g, (k, k), sigmaX=sigma, sigmaY=sigma,
+                            borderType=cv2.BORDER_REFLECT_101)
+
+
 # --------------------------------------------------------------------------
 # Comparisons: each returns (name, largest_difference, tolerance, note)
 # --------------------------------------------------------------------------
@@ -67,13 +75,8 @@ def compare_convolution_wrap():
 
 def compare_gaussian():
     g = _image()
-    largest = 0.0
-    for sigma in (1.0, 4.0, 12.0):
-        ours = gaussian_blur(g, sigma)
-        k = len(gaussian_kernel_1d(sigma))          # same kernel size: 2*ceil(3 sigma)+1
-        ocv = cv2.GaussianBlur(g, (k, k), sigmaX=sigma, sigmaY=sigma,
-                               borderType=cv2.BORDER_REFLECT_101)
-        largest = max(largest, np.abs(ours - ocv).max())
+    largest = max(np.abs(gaussian_blur(g, sigma) - _cv_gaussian(g, sigma)).max()
+                  for sigma in (1.0, 4.0, 12.0))
     return "Gaussian blur", largest, 1e-9, "GaussianBlur, sigma 1 / 4 / 12"
 
 
@@ -123,15 +126,13 @@ def speed_table(sizes=(512, 1024)):
         g = RNG.random((size, size)) * 255.0
         g8 = g.astype(np.uint8)
         lighting_sigma = size / 16                    # the sigma used for lighting removal
-        k4 = len(gaussian_kernel_1d(4.0))
-        kb = len(gaussian_kernel_1d(lighting_sigma))
         cases = [
             ("Gaussian sigma=4",
              lambda: gaussian_blur(g, 4.0),
-             lambda: cv2.GaussianBlur(g, (k4, k4), 4.0, borderType=cv2.BORDER_REFLECT_101)),
+             lambda: _cv_gaussian(g, 4.0)),
             (f"Gaussian sigma={lighting_sigma:g}",
              lambda: gaussian_blur(g, lighting_sigma),
-             lambda: cv2.GaussianBlur(g, (kb, kb), lighting_sigma, borderType=cv2.BORDER_REFLECT_101)),
+             lambda: _cv_gaussian(g, lighting_sigma)),
             ("Sobel (gx + gy)",
              lambda: sobel(g),
              lambda: (cv2.Sobel(g, cv2.CV_64F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_64F, 0, 1, ksize=3))),
