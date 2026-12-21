@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from .maps import (DEFAULT_SIGMAS, DEFAULT_WEIGHTS, ambient_occlusion,
-                   height_map, normal_map, opengl_normal_map, to_uint8_gray)
+                   height_map, normal_map, to_uint8_gray)
 
 
 def build_parser():
@@ -36,7 +36,6 @@ def build_parser():
     p.add_argument("--weights", type=float, nargs="+", default=list(DEFAULT_WEIGHTS),
                    help="Weights matching the sigmas (default: 0.5 0.3 0.2)")
     p.add_argument("--ao-sigma", type=float, default=8.0, help="Blur sigma for AO (default: 8)")
-    p.add_argument("--preview", action="store_true", help="Open the pygame light preview")
     return p
 
 
@@ -81,10 +80,6 @@ def main(argv=None):
         print(f"  {kind:<7}-> {path}")
     print(f"Time: {elapsed:.2f} s")
 
-    if args.preview:
-        from .preview import run_preview
-        return run_preview(rgb, height, opengl_normal_map(height, normal, args.strength,
-                                                           args.flip_y, args.tile))
     return 0
 
 

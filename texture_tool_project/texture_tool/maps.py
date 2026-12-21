@@ -1,6 +1,6 @@
 """Height map, normal map and ambient occlusion generation.
 
-Everything here chains the hand-written steps from operations.py.
+Everything here chains the steps from operations.py.
 """
 
 import numpy as np
@@ -29,7 +29,7 @@ def height_map(rgb, remove_lighting=True, lighting_sigma=None,
 
 def height_map_steps(rgb, remove_lighting=True, lighting_sigma=None,
                      sigmas=DEFAULT_SIGMAS, weights=DEFAULT_WEIGHTS,
-                     invert=False, tile=False, progress=None):
+                     invert=False, tile=False):
     """Build the height map and also return every intermediate step in a dict,
     because the interface (and a presentation) shows what each step does to the
     image.
@@ -45,48 +45,29 @@ def height_map_steps(rgb, remove_lighting=True, lighting_sigma=None,
     Returned dict: "gray", "lighting_removed" (None when removal is off),
     "equalized", "scales" [(sigma, weight, blurred), ...], "height".
     The gray steps are in the 0-255 range, the others in 0-1.
-
-    progress: optional function progress(step, fraction) that tells the
-    interface how far the computation has got. step is "gray",
-    "lighting_removed", "equalized", then "scale" for every sigma; fraction is
-    the finished part of that step (0-1), and 1.0 means the step is done. It
-    does not change the result.
     """
-    def report(step, fraction=1.0):
-        if progress is not None:
-            progress(step, fraction)
-
-    def within(step):
-        """Progress function for a long step that reports while it runs."""
-        if progress is None:
-            return None
-        return lambda fraction: progress(step, fraction) if fraction < 1.0 else None
     if len(sigmas) != len(weights):
         raise ValueError("sigmas and weights must have the same number of values.")
 
     steps = {"gray": to_grayscale(rgb), "lighting_removed": None}
     gray = steps["gray"]
-    report("gray")
 
     if remove_lighting:
         if lighting_sigma is None:
             lighting_sigma = default_lighting_sigma(gray.shape)
-        gray = high_pass(gray, lighting_sigma, tile, within("lighting_removed"))
+        gray = high_pass(gray, lighting_sigma, tile)
         gray = normalize_01(gray) * 255.0         # back to 0-255 before equalization
         steps["lighting_removed"] = gray
-        report("lighting_removed")
 
     equalized = equalize_histogram(gray) / 255.0
     steps["equalized"] = equalized
-    report("equalized")
 
     total = np.zeros_like(equalized)
     steps["scales"] = []
     for sigma, weight in zip(sigmas, weights):
-        blurred = gaussian_blur(equalized, sigma, tile, within("scale"))
+        blurred = gaussian_blur(equalized, sigma, tile)
         steps["scales"].append((sigma, weight, blurred))
         total += weight * blurred
-        report("scale")
     height = normalize_01(total)
 
     if invert:
@@ -126,13 +107,7 @@ def normal_map(height, strength=2.0, flip_y=False, tile=False):
     return np.clip(color, 0, 255).astype(np.uint8)
 
 
-def opengl_normal_map(height, normal_rgb, strength, flip_y, tile=False):
-    """The normal map in OpenGL style (Y up), as the light preview expects it:
-    the given map itself, or recomputed without the flip if it was flipped."""
-    return normal_map(height, strength, False, tile) if flip_y else normal_rgb
-
-
-def ambient_occlusion(height, sigma=8.0, tile=False, progress=None):
+def ambient_occlusion(height, sigma=8.0, tile=False):
     """Build a simple ambient occlusion map.
 
     Idea: a pixel that is lower than the average of its surroundings (the wide
@@ -140,9 +115,9 @@ def ambient_occlusion(height, sigma=8.0, tile=False, progress=None):
         difference = blurred - height   (positive = pit)
     Negative parts (peaks) are clipped to 0 and the result is scaled so that
     the deepest pit is 1. Output: 1 = fully open (white), 0 = most occluded
-    (black). (progress: see gaussian_blur in operations.py.)
+    (black).
     """
-    difference = np.clip(gaussian_blur(height, sigma, tile, progress) - height, 0, None)
+    difference = np.clip(gaussian_blur(height, sigma, tile) - height, 0, None)
     largest = difference.max()
     if largest < 1e-12:                     # no pit at all (e.g. a flat surface)
         return np.ones_like(difference)

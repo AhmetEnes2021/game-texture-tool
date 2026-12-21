@@ -9,13 +9,12 @@ import time
 
 import numpy as np
 
-from texture_tool.maps import (ambient_occlusion, height_map, height_map_steps,
-                               normal_map, normal_vectors)
-from texture_tool.operations import (convolve, equalize_histogram,
-                                     gaussian_blur, gaussian_kernel_1d,
-                                     gaussian_kernel_2d, sobel, to_grayscale)
+from texture_tool.maps import ambient_occlusion, height_map, normal_map, normal_vectors
+from texture_tool.operations import (equalize_histogram, gaussian_blur, sobel,
+                                     to_grayscale)
 from texture_tool.preview import (build_preview_data, compare,
                                   decode_normal_map, light_direction, shade)
+from verify_opencv import convolve, gaussian_kernel_1d, gaussian_kernel_2d
 
 RNG = np.random.default_rng(42)
 
@@ -89,15 +88,15 @@ def test_separable_gaussian_matches_2d():
     assert np.allclose(gaussian_blur(g, sigma), convolve(g, gaussian_kernel_2d(sigma)))
 
 
-def test_fft_gaussian_matches_direct():
-    """A large sigma goes through the FFT; the result must equal the plain
-    shifted-array convolution, also in tile (wrap) mode."""
+def test_wide_gaussian_matches_numpy():
+    """A wide blur goes through the FFT; it must equal the hand-written
+    convolution, also in tile (wrap) mode. (sigma=8: just below the FFT limit)"""
     g = RNG.random((60, 45)) * 255
-    sigma = 8.0                                  # kernel length 49 -> FFT path
-    k = gaussian_kernel_1d(sigma)
-    for tile in (False, True):
-        direct = convolve(convolve(g, k[np.newaxis, :], tile), k[:, np.newaxis], tile)
-        assert np.abs(gaussian_blur(g, sigma, tile) - direct).max() < 1e-9
+    for sigma in (8.0, 14.0):
+        k = gaussian_kernel_1d(sigma)
+        for tile in (False, True):
+            direct = convolve(convolve(g, k[np.newaxis, :], tile), k[:, np.newaxis], tile)
+            assert np.abs(gaussian_blur(g, sigma, tile) - direct).max() < 1e-9
 
 
 # ---------------------------------------------------------------------- Sobel
@@ -232,25 +231,6 @@ def test_ao_darkens_pits():
     ao = ambient_occlusion(h, sigma=4.0)
     assert ao[15, 15] < 0.2 and np.isclose(ao[0, 0], 1.0)
     assert np.allclose(ambient_occlusion(np.full((8, 8), 0.5)), 1.0)   # flat: no occlusion
-
-
-# ------------------------------------------------------------ progress report
-
-def test_progress_reports_do_not_change_result():
-    """The interface follows the computation through optional progress
-    functions. They must not change any result, and the reported fractions
-    must only grow and end at 1."""
-    g = RNG.random((40, 40))
-    fractions = []
-    assert np.array_equal(gaussian_blur(g, 3.0, progress=fractions.append), gaussian_blur(g, 3.0))
-    assert fractions == sorted(fractions) and fractions[-1] == 1.0
-    rgb = (RNG.random((32, 32, 3)) * 255).astype(np.uint8)
-    steps = []
-    h = height_map_steps(rgb, progress=lambda step, f: steps.append((step, f)))["height"]
-    assert np.array_equal(h, height_map(rgb))
-    finished = [step for step, f in steps if f == 1.0]
-    assert finished == ["gray", "lighting_removed", "equalized", "scale", "scale", "scale"]
-    assert all(0.0 <= f <= 1.0 for _, f in steps)
 
 
 # ------------------------------------------------------- preview computations

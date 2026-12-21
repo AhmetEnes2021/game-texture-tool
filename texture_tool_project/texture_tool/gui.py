@@ -32,10 +32,9 @@ from PIL import Image, ImageTk
 from .__main__ import save_maps
 from .i18n import LANGUAGES, system_language, translate, translate_data
 from .maps import (ambient_occlusion, default_lighting_sigma, height_map_steps,
-                   normal_map, opengl_normal_map, to_uint8_gray)
-from .operations import FFT_MIN_KERNEL, gaussian_kernel_1d, histogram, sobel
-from .preview import (build_preview_data, compare, light_direction, main_area_width,
-                      shade)
+                   normal_map, to_uint8_gray)
+from .operations import histogram, sobel
+from .preview import build_preview_data, compare, light_direction, shade
 
 PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAMPLE_TEXTURE = os.path.join(PROJECT_FOLDER, "examples", "stone.png")
@@ -69,45 +68,6 @@ def gradient_image(g):
     """Make Sobel output displayable: 0 -> middle gray, + light, - dark."""
     largest = max(np.abs(g).max(), 1e-12)
     return 0.5 + g / (2 * largest)
-
-
-def blur_cost(sigma):
-    """Relative cost of a separable Gaussian blur, in two passes (rows and
-    columns). A short kernel is summed directly: one step per symmetric cell
-    pair (radius steps). A long kernel goes through the FFT, whose cost does not
-    depend on its length (FFT_PASS_COST, measured). The time of the whole
-    pipeline is dominated by these blurs, so this is what the progress
-    percentage counts."""
-    k = len(gaussian_kernel_1d(sigma))
-    per_pass = k // 2 if k < FFT_MIN_KERNEL else FFT_PASS_COST
-    return 2 * per_pass
-
-
-# Cost of one FFT pass, in the same unit (one direct pair step).
-FFT_PASS_COST = 10
-
-
-# Relative cost of the other stages, in the same unit as blur_cost (measured:
-# building the preview data takes about as long as 140 direct pair steps).
-FIXED_COSTS = {"gray": 10, "equalize": 10, "normal": 56, "sobel": 20, "preview": 140}
-
-
-def progress_plan(p, shape):
-    """The stages of map generation in the order they run, each with its
-    translation key, the values for the text and its relative cost."""
-    stages = [("stage_gray", {}, FIXED_COSTS["gray"])]
-    if p["remove_lighting"]:
-        sigma = p["lighting_sigma"] or default_lighting_sigma(shape)
-        stages.append(("stage_lighting", {}, blur_cost(sigma)))
-    stages.append(("stage_equalize", {}, FIXED_COSTS["equalize"]))
-    for sigma in p["sigmas"]:
-        stages.append(("stage_scale", {"sigma": f"{sigma:g}"}, blur_cost(sigma)))
-    stages.append(("stage_normal", {}, FIXED_COSTS["normal"]))
-    stages.append(("stage_ao", {}, blur_cost(p["ao_sigma"])))
-    stages.append(("stage_sobel", {}, FIXED_COSTS["sobel"]))
-    preview_cost = FIXED_COSTS["preview"] + (FIXED_COSTS["normal"] if p["flip_y"] else 0)
-    stages.append(("stage_preview", {}, preview_cost))
-    return stages
 
 
 def show_on_label(label, image):
@@ -162,11 +122,6 @@ class App:
         style = ttk.Style()
         style.configure("Heading.TLabel", font=("Segoe UI", 10, "bold"))
         style.configure("Big.TButton", font=("Segoe UI", 10, "bold"))
-        style.configure("Overlay.TFrame", background="#ffffff")
-        style.configure("Overlay.TLabel", background="#ffffff")
-        style.configure("OverlayTitle.TLabel", background="#ffffff", font=("Segoe UI", 14, "bold"))
-        style.configure("OverlayPercent.TLabel", background="#ffffff", font=("Segoe UI", 22, "bold"),
-                        foreground="#3b6ea5")
 
         # Settings live in tk variables that are created once, so they survive
         # a language change (the widgets are rebuilt, the variables are not).
@@ -189,14 +144,12 @@ class App:
         # We remember which message each one shows, so it can be shown again
         # in the other language after a language change.
         self.texts = {name: tk.StringVar() for name in
-                      ("status", "input", "time", "tests", "verify", "tiling",
-                       "stage", "percent")}
+                      ("status", "input", "time", "tests", "verify", "tiling")}
         self.messages = {name: (None, {}) for name in self.texts}
         self.set_text("status", "status_ready")
         self.set_text("input", "no_image")
         self.set_text("tests", "tests_intro")
         self.set_text("verify", "verify_intro")
-        self.progress_value = tk.DoubleVar(value=0.0)
 
         top = ttk.Frame(root)
         top.pack(fill="x", padx=6, pady=(6, 0))
@@ -212,7 +165,9 @@ class App:
                   relief="sunken").pack(fill="x", side="bottom")
         self.body = ttk.Frame(root)
         self.body.pack(fill="both", expand=True, padx=6, pady=6)
-        self._build_progress_overlay()
+        # Shown in the middle of the window while the maps are being generated
+        self.busy_label = tk.Label(root, background="#ffffff", font=("Segoe UI", 14, "bold"), padx=28,
+                                   pady=20, highlightthickness=2, highlightbackground="#3b6ea5")
         self.build_tabs()
 
         root.bind("<Key>", self._on_key)
@@ -260,7 +215,7 @@ class App:
             self.notebook.destroy()
         self.root.title(self.t("title"))
         self.language_label.configure(text=self.t("language_label"))
-        self.progress_title.configure(text=self.t("progress_title"))
+        self.busy_label.configure(text=self.t("generating"))
 
         self.notebook = ttk.Notebook(self.body)
         self.notebook.pack(fill="both", expand=True)
@@ -287,7 +242,7 @@ class App:
         self._fill_speed_table()
         self._update_buttons()
         if "generate" in self.busy:
-            self.progress_overlay.lift()            # the new tabs must not cover it
+            self.busy_label.lift()                  # the new tabs must not cover it
 
     def _update_buttons(self):
         """A button is disabled while its own job is running."""
@@ -315,7 +270,7 @@ class App:
         try:
             while True:
                 job, function, value = self.queue.get_nowait()
-                if job is not None:                  # None = progress message, job still running
+                if job is not None:                  # None = partial result, job still running
                     self.busy.discard(job)
                     self._update_buttons()
                 function(value)
@@ -324,7 +279,7 @@ class App:
         self.root.after(50, self._process_queue)
 
     def _show_error(self, error):
-        self._hide_progress()
+        self.busy_label.place_forget()
         self.set_text("status", "status_error", error=str(error))
         messagebox.showerror(self.t("error_title"), str(error))
 
@@ -469,85 +424,27 @@ class App:
             return
         rgb = self.rgb
         self.set_text("status", "status_computing")
-        stages = progress_plan(p, rgb.shape[:2])
-        total_cost = sum(cost for _, _, cost in stages)
-        finished = {"count": 0, "cost": 0, "shown": -1}
-
-        def report(fraction, index):
-            """Send the progress to the main loop, but only when the shown whole
-            percentage changes (a blur reports after every kernel cell)."""
-            if round(100 * fraction) == finished["shown"]:
-                return
-            finished["shown"] = round(100 * fraction)
-            key, values, _ = stages[min(index, len(stages) - 1)]
-            self.queue.put((None, self._show_progress, (fraction, key, values)))
-
-        def advance(_step=None, fraction=1.0):
-            """Called by the worker thread: fraction < 1 while a stage is running,
-            1.0 when it is finished."""
-            index = finished["count"]
-            if fraction < 1.0:
-                report((finished["cost"] + fraction * stages[index][2]) / total_cost, index)
-                return
-            finished["cost"] += stages[index][2]
-            finished["count"] += 1
-            report(finished["cost"] / total_cost, finished["count"])
 
         def compute():
             t = time.perf_counter()
             steps = height_map_steps(rgb, p["remove_lighting"], p["lighting_sigma"],
-                                     p["sigmas"], p["weights"], p["invert"], p["tile"],
-                                     progress=advance)
+                                     p["sigmas"], p["weights"], p["invert"], p["tile"])
             h = steps["height"]
             normal = normal_map(h, p["strength"], p["flip_y"], p["tile"])
-            advance()
-            ao = ambient_occlusion(h, p["ao_sigma"], p["tile"],
-                                   progress=lambda f: advance(None, f) if f < 1.0 else None)
-            advance()
+            ao = ambient_occlusion(h, p["ao_sigma"], p["tile"])
             seconds = time.perf_counter() - t
             gx, gy = sobel(h, p["tile"])
-            advance()
-            preview = build_preview_data(
-                rgb, h, opengl_normal_map(h, normal, p["strength"], p["flip_y"], p["tile"]))
-            advance()
+            # The preview always interprets the normal map in the OpenGL style.
+            normal_gl = normal_map(h, p["strength"], False, p["tile"]) if p["flip_y"] else normal
+            preview = build_preview_data(rgb, h, normal_gl)
             return dict(p=p, steps=steps, normal=normal, ao=ao, gx=gx, gy=gy, seconds=seconds,
                         rgb=rgb, preview=preview)
-        self._show_progress((0.0, stages[0][0], stages[0][1]))
+        self.busy_label.place(relx=0.5, rely=0.5, anchor="center")
+        self.busy_label.lift()
         self.in_background("generate", compute, self._generation_done)
 
-    # ------------------------------------------------------------ progress box
-
-    def _build_progress_overlay(self):
-        """A box in the middle of the window that stays while the maps are being
-        generated, so the user cannot miss that work is in progress (the status
-        bar at the bottom is easy to overlook)."""
-        box = tk.Frame(self.root, background="#ffffff", highlightthickness=2,
-                       highlightbackground="#3b6ea5", padx=28, pady=20)
-        self.progress_title = ttk.Label(box, style="OverlayTitle.TLabel")
-        self.progress_title.pack()
-        ttk.Label(box, textvariable=self.texts["percent"],
-                  style="OverlayPercent.TLabel").pack(pady=(8, 4))
-        ttk.Progressbar(box, orient="horizontal", length=340, mode="determinate",
-                        maximum=100.0, variable=self.progress_value).pack()
-        ttk.Label(box, textvariable=self.texts["stage"], style="Overlay.TLabel",
-                  foreground="#555").pack(pady=(8, 0))
-        self.progress_overlay = box
-
-    def _show_progress(self, state):
-        fraction, key, values = state
-        percent = round(100 * fraction)
-        self.progress_value.set(percent)
-        self.set_text("percent", "progress_percent", percent=percent)
-        self.set_text("stage", key, **values)
-        if not self.progress_overlay.winfo_ismapped():
-            self.progress_overlay.place(relx=0.5, rely=0.5, anchor="center")
-        self.progress_overlay.lift()
-
-    def _hide_progress(self):
-        self.progress_overlay.place_forget()
-
     def _generation_done(self, result):
-        self._hide_progress()
+        self.busy_label.place_forget()
         self.result = result
         self.preview = result["preview"]
         h, w = result["rgb"].shape[:2]
@@ -688,7 +585,7 @@ class App:
             return
         dw, dh = self.preview["size"]
         mode = self.mode.get()
-        width = main_area_width(self.preview, mode)
+        width = 2 * dw + MARGIN if mode == 4 else dw
         light = light_direction(self.mouse[0], self.mouse[1], width / 2, dh / 2, max(dw, dh) / 2)
         self.light_text.set(self.t("light_info", x=light[0], y=light[1], z=light[2]))
 
@@ -820,7 +717,7 @@ class App:
         ttk.Label(tab, text=self.t("speed_title"), style="Heading.TLabel").pack(
             anchor="w", pady=(12, 2))
         self.speed_table = self._table(tab, [("col_size", 100), ("col_operation", 200),
-                                             ("col_our_code", 120), ("col_opencv", 120),
+                                             ("col_numpy", 120), ("col_opencv", 120),
                                              ("col_ratio", 90)], 9)
         ttk.Label(tab, foreground="#444", wraplength=1250,
                   text=self.t("verify_note")).pack(anchor="w", pady=8)
@@ -839,9 +736,6 @@ class App:
         if PROJECT_FOLDER not in sys.path:
             sys.path.insert(0, PROJECT_FOLDER)
         import verify_opencv as verification
-        if verification.cv2 is None:
-            self.set_text("verify", "verify_no_cv2")
-            return
         self.accuracy_rows, self.speed_rows = [], []
         self._fill_accuracy_table()
         self._fill_speed_table()
@@ -876,9 +770,9 @@ class App:
     def _fill_speed_table(self):
         table = self.speed_table
         table.delete(*table.get_children())
-        for size, name, t_ours, t_ocv, ratio in self.speed_rows:
+        for size, name, t_numpy, t_ocv, ratio in self.speed_rows:
             table.insert("", "end", values=(size, translate_data(self.language, name),
-                                            f"{t_ours:.1f} ms", f"{t_ocv:.1f} ms", f"{ratio:.0f}x"))
+                                            f"{t_numpy:.1f} ms", f"{t_ocv:.1f} ms", f"{ratio:.0f}x"))
 
     # ========================================================== 7. Using in Unity
 
