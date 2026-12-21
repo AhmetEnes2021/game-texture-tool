@@ -29,7 +29,7 @@ if not defined PY (
 for /f "delims=" %%v in ('%PY% --version') do echo Found: %%v
 echo.
 
-echo [1/3] Preparing the virtual environment: texture_tool_project\.venv
+echo [1/2] Preparing the virtual environment: texture_tool_project\.venv
 if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
 if not exist ".venv\Scripts\python.exe" (
     echo [ERROR] The virtual environment could not be created.
@@ -39,7 +39,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 echo.
 
-echo [2/3] Installing packages: numpy, pillow, pygame-ce
+echo [2/2] Installing packages: numpy, pillow, opencv-python
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 (
     echo.
@@ -50,17 +50,7 @@ if errorlevel 1 (
 )
 echo.
 
-echo [3/3] Optional: OpenCV
-echo       Needed only for the "OpenCV Verification" comparison; the tool works without it.
-choice /C YN /N /M "      Install opencv-python too? [Y/N] "
-if errorlevel 2 (
-    echo       Skipped.
-) else (
-    ".venv\Scripts\python.exe" -m pip install opencv-python
-)
-echo.
-
-".venv\Scripts\python.exe" -c "import numpy, PIL, pygame, tkinter" >nul 2>&1
+".venv\Scripts\python.exe" -c "import numpy, PIL, cv2, tkinter" >nul 2>&1
 if errorlevel 1 (
     echo [WARNING] The installation finished but some modules could not be imported.
     echo           Run test.bat to see the details.

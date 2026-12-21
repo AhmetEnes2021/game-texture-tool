@@ -10,7 +10,7 @@ rem interface is closed.
 rem --- Use the virtual environment if it exists, otherwise the system Python
 set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
-"%PY%" -c "import numpy, PIL" >nul 2>&1
+"%PY%" -c "import numpy, PIL, cv2" >nul 2>&1
 if errorlevel 1 (
     echo The required packages were not found. Run install.bat first.
     echo.

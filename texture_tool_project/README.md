@@ -13,21 +13,20 @@ pip install -r requirements.txt
 
 python -m texture_tool.gui                              # sekmeli arayüz (Türkçe / İngilizce)
 python -m texture_tool examples/stone.png --tile --ao   # komut satırından harita üretme
-python -m texture_tool examples/stone.png --preview      # pygame ışık önizlemesi
 python test_operations.py                               # testler
-python verify_opencv.py                                 # OpenCV ile karşılaştırma (opencv-python gerekir)
+python verify_opencv.py                                 # OpenCV ile elle yazılmış NumPy karşılaştırması
 ```
 
 | Yol | İçerik |
 |---|---|
-| `texture_tool/operations.py` | Gri tonlama, histogram eşitleme, konvolüsyon, Gaussian, yüksek geçiren filtre, Sobel |
+| `texture_tool/operations.py` | Gri tonlama, histogram eşitleme, Gaussian, yüksek geçiren filtre, Sobel |
 | `texture_tool/maps.py` | Height map, normal map, ambient occlusion |
-| `texture_tool/preview.py` | Lambert aydınlatma hesapları ve pygame önizleme penceresi |
+| `texture_tool/preview.py` | Lambert aydınlatma hesapları |
 | `texture_tool/gui.py` | Sekmeli masaüstü arayüzü (tkinter) |
 | `texture_tool/i18n.py` | Arayüz metinleri (İngilizce ve Türkçe) |
 | `texture_tool/__main__.py` | Komut satırı arayüzü |
 | `test_operations.py` | Testler |
-| `verify_opencv.py` | OpenCV ile doğruluk ve hız karşılaştırması |
+| `verify_opencv.py` | Elle yazılmış NumPy algoritmaları ve OpenCV ile karşılaştırması |
 | `examples/` | Sentetik taş dokusu, üretici betik ve örnek çıktılar |
 
 ## English
@@ -41,19 +40,18 @@ pip install -r requirements.txt
 
 python -m texture_tool.gui                              # tabbed interface (English / Turkish)
 python -m texture_tool examples/stone.png --tile --ao   # generate maps from the command line
-python -m texture_tool examples/stone.png --preview      # pygame light preview
 python test_operations.py                               # tests
-python verify_opencv.py                                 # comparison against OpenCV (needs opencv-python)
+python verify_opencv.py                                 # OpenCV against hand-written NumPy
 ```
 
 | Path | Contents |
 |---|---|
-| `texture_tool/operations.py` | Grayscale, histogram equalization, convolution, Gaussian, high-pass filter, Sobel |
+| `texture_tool/operations.py` | Grayscale, histogram equalization, Gaussian, high-pass filter, Sobel |
 | `texture_tool/maps.py` | Height map, normal map, ambient occlusion |
-| `texture_tool/preview.py` | Lambert lighting computations and the pygame preview window |
+| `texture_tool/preview.py` | Lambert lighting computations |
 | `texture_tool/gui.py` | Tabbed desktop interface (tkinter) |
 | `texture_tool/i18n.py` | Interface texts (English and Turkish) |
 | `texture_tool/__main__.py` | Command-line interface |
 | `test_operations.py` | Tests |
-| `verify_opencv.py` | Accuracy and speed comparison against OpenCV |
+| `verify_opencv.py` | Hand-written NumPy algorithms and their comparison with OpenCV |
 | `examples/` | Synthetic stone texture, generator script and sample outputs |

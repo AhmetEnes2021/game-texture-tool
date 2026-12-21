@@ -63,16 +63,7 @@ STRINGS = {
         "no_image_title": "No image",
         "no_image_msg": "Choose an image first.",
         "status_computing": "Computing the maps…",
-        "progress_title": "Generating maps…",
-        "progress_percent": "{percent}%",
-        "stage_gray": "Grayscale",
-        "stage_lighting": "Removing lighting",
-        "stage_equalize": "Histogram equalization",
-        "stage_scale": "Multi-scale detail (σ={sigma})",
-        "stage_normal": "Normal map",
-        "stage_ao": "Ambient occlusion",
-        "stage_sobel": "Sobel gradients",
-        "stage_preview": "Preparing the preview",
+        "generating": "Generating maps…",
         "time_info": "{w}x{h} image processed in {seconds:.2f} s (height + normal + AO).",
         "status_maps_ready": "Maps are ready. The other tabs were updated.",
         "no_maps_title": "No maps",
@@ -158,8 +149,8 @@ STRINGS = {
 
         # 6. OpenCV verification
         "run_verify": "Run the verification",
-        "verify_intro": "The hand-written operations are compared with OpenCV's ready-made functions on "
-                        "the same input. OpenCV is used only here; it is not in the main code.",
+        "verify_intro": "The OpenCV-based operations of the tool are compared with the same algorithms "
+                        "written by hand in NumPy (verify_opencv.py), on the same input.",
         "accuracy_title": "Accuracy (256x256 random image)",
         "speed_title": "Speed (best of 3 runs)",
         "col_operation": "Operation",
@@ -168,17 +159,13 @@ STRINGS = {
         "col_result": "Result",
         "col_note": "Note",
         "col_size": "Size",
-        "col_our_code": "Our code",
+        "col_numpy": "NumPy (by hand)",
         "col_opencv": "OpenCV",
         "col_ratio": "Ratio",
         "result_pass": "PASS",
         "result_fail": "FAIL",
-        "verify_note": "Ratio = our time / OpenCV time. OpenCV is written in C++ and optimized with SIMD "
-                       "processor instructions; our code is readable NumPy. Same results, different "
-                       "speed. For Sobel our gy = −OpenCV gy, because we take Y as positive upward for "
-                       "OpenGL normal maps.",
-        "verify_no_cv2": "OpenCV (cv2) is not installed; verification skipped. To install: "
-                         "pip install opencv-python",
+        "verify_note": "Ratio = NumPy time / OpenCV time. OpenCV is written in C++ and optimized with "
+                       "SIMD processor instructions. The tool computes a wide Gaussian (σ ≥ 10) with the FFT.",
         "verify_accuracy_running": "OpenCV {version}: computing accuracy…",
         "verify_speed_running": "Accuracy is done. Measuring speed (can take 10-20 s)…",
         "verify_done": "Verification finished.",
@@ -261,16 +248,7 @@ STRINGS = {
         "no_image_title": "Görsel yok",
         "no_image_msg": "Önce bir görsel seçin.",
         "status_computing": "Haritalar hesaplanıyor…",
-        "progress_title": "Haritalar üretiliyor…",
-        "progress_percent": "%{percent}",
-        "stage_gray": "Gri tonlama",
-        "stage_lighting": "Aydınlatma temizleniyor",
-        "stage_equalize": "Histogram eşitleme",
-        "stage_scale": "Çok ölçekli detay (σ={sigma})",
-        "stage_normal": "Normal map",
-        "stage_ao": "Ambient occlusion",
-        "stage_sobel": "Sobel gradyanları",
-        "stage_preview": "Önizleme hazırlanıyor",
+        "generating": "Haritalar üretiliyor…",
         "time_info": "{w}x{h} görsel {seconds:.2f} sn'de işlendi (height + normal + AO).",
         "status_maps_ready": "Haritalar hazır. Diğer sekmeler güncellendi.",
         "no_maps_title": "Harita yok",
@@ -354,8 +332,8 @@ STRINGS = {
 
         # 6. OpenCV doğrulama
         "run_verify": "Doğrulamayı çalıştır",
-        "verify_intro": "Elle yazılan işlemler OpenCV'nin hazır fonksiyonlarıyla aynı girdide "
-                        "karşılaştırılır. OpenCV sadece burada kullanılır, ana kodda yoktur.",
+        "verify_intro": "Aracın OpenCV tabanlı işlemleri, aynı algoritmaların NumPy ile elle yazılmış "
+                        "halleriyle (verify_opencv.py) aynı girdide karşılaştırılır.",
         "accuracy_title": "Doğruluk (256x256 rastgele görsel)",
         "speed_title": "Hız (en iyi 3 ölçüm)",
         "col_operation": "İşlem",
@@ -364,17 +342,13 @@ STRINGS = {
         "col_result": "Sonuç",
         "col_note": "Not",
         "col_size": "Boyut",
-        "col_our_code": "Bizim kod",
+        "col_numpy": "NumPy (elle)",
         "col_opencv": "OpenCV",
         "col_ratio": "Oran",
         "result_pass": "GEÇTİ",
         "result_fail": "KALDI",
-        "verify_note": "Oran = bizim süre / OpenCV süresi. OpenCV C++ ile yazılmış ve SIMD işlemci "
-                       "komutlarıyla optimize edilmiştir; bizim kod okunaklı NumPy'dir. Sonuçlar aynı, "
-                       "hız farklı. Sobel'de bizim gy = −OpenCV gy'dir, çünkü OpenGL normal map'leri "
-                       "için Y'yi yukarı pozitif aldık.",
-        "verify_no_cv2": "OpenCV (cv2) kurulu değil; doğrulama atlandı. Kurmak için: "
-                         "pip install opencv-python",
+        "verify_note": "Oran = NumPy süresi / OpenCV süresi. OpenCV C++ ile yazılmış ve SIMD işlemci "
+                       "komutlarıyla optimize edilmiştir. Araç geniş Gaussian'ı (σ ≥ 10) FFT ile hesaplar.",
         "verify_accuracy_running": "OpenCV {version}: doğruluk hesaplanıyor…",
         "verify_speed_running": "Doğruluk tamam. Hız ölçülüyor (10-20 sn sürebilir)…",
         "verify_done": "Doğrulama bitti.",
@@ -413,17 +387,12 @@ DATA_TEXT = {
     "tr": {
         "Grayscale": "Gri tonlama",
         "Convolution (reflect)": "Konvolüsyon (reflect)",
-        "Convolution (wrap/tile)": "Konvolüsyon (wrap/tile)",
         "Gaussian blur": "Gaussian bulanıklık",
-        "Sobel (gx, gy)": "Sobel (gx, gy)",
-        "Sobel (gx + gy)": "Sobel (gx + gy)",
         "Histogram equalization": "Histogram eşitleme",
-        "cvtColor RGB2GRAY (float32)": "cvtColor RGB2GRAY (float32)",
         "filter2D, 3 different kernels": "filter2D, 3 farklı çekirdek",
-        "copyMakeBorder WRAP + filter2D": "copyMakeBorder WRAP + filter2D",
-        "GaussianBlur, sigma 1 / 4 / 12": "GaussianBlur, sigma 1 / 4 / 12",
-        "Sobel ksize=3; our gy = -cv2 gy": "Sobel ksize=3; bizim gy = -cv2 gy",
-        "equalizeHist (uint8, rounding difference <= 1)": "equalizeHist (uint8, yuvarlama farkı <= 1)",
+        "GaussianBlur; FFT for sigma >= 10": "GaussianBlur; sigma >= 10 için FFT",
+        "Sobel ksize=3, gy sign flipped (Y up)": "Sobel ksize=3, gy işareti ters (Y yukarı)",
+        "equalizeHist (rounding difference <= 1)": "equalizeHist (yuvarlama farkı <= 1)",
     },
 }
 

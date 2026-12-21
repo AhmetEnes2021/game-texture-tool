@@ -36,7 +36,6 @@ def build_parser():
     p.add_argument("--weights", type=float, nargs="+", default=list(DEFAULT_WEIGHTS),
                    help="Weights matching the sigmas (default: 0.5 0.3 0.2)")
     p.add_argument("--ao-sigma", type=float, default=8.0, help="Blur sigma for AO (default: 8)")
-    p.add_argument("--preview", action="store_true", help="Open the pygame light preview")
     return p
 
 
@@ -44,15 +43,13 @@ def save_maps(folder, name, height, normal_rgb, ao=None):
     """Save the maps as 8-bit PNG files and return their paths.
     Shared so that the command line and the interface use the same file names."""
     os.makedirs(folder, exist_ok=True)
-    paths = {
-        "height": os.path.join(folder, f"{name}_height.png"),
-        "normal": os.path.join(folder, f"{name}_normal.png"),
-    }
-    Image.fromarray(to_uint8_gray(height)).save(paths["height"])
-    Image.fromarray(normal_rgb).save(paths["normal"])
+    images = {"height": to_uint8_gray(height), "normal": normal_rgb}
     if ao is not None:
-        paths["ao"] = os.path.join(folder, f"{name}_ao.png")
-        Image.fromarray(to_uint8_gray(ao)).save(paths["ao"])
+        images["ao"] = to_uint8_gray(ao)
+    paths = {}
+    for kind, image in images.items():
+        paths[kind] = os.path.join(folder, f"{name}_{kind}.png")
+        Image.fromarray(image).save(paths[kind])
     return paths
 
 
@@ -83,11 +80,6 @@ def main(argv=None):
         print(f"  {kind:<7}-> {path}")
     print(f"Time: {elapsed:.2f} s")
 
-    if args.preview:
-        from .preview import run_preview
-        # The preview always interprets the normal map in OpenGL style.
-        preview_normal = normal_map(height, args.strength, False, args.tile) if args.flip_y else normal
-        return run_preview(rgb, height, preview_normal)
     return 0
 
 

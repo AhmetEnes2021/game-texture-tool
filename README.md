@@ -12,7 +12,7 @@
 
 Dijital Görüntü Çözümleme dersi final projesi. Taş, tuğla, ahşap gibi bir materyal fotoğrafından **height map**, **normal map** ve isteğe bağlı **ambient occlusion (AO)** haritası üreten bir Python aracıdır. Çıktılar Unity, Godot ve Unreal gibi oyun motorlarında doğrudan kullanılabilir.
 
-Gri tonlama, histogram eşitleme, konvolüsyon, Gaussian bulanıklaştırma ve Sobel gibi görüntü işleme adımlarının tamamı **NumPy ile elle yazılmıştır**; ana kodda OpenCV, SciPy ya da scikit-image kullanılmaz.
+Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi görüntü işleme adımları **OpenCV** ile yapılır. Aynı algoritmaların **NumPy ile elle yazılmış** halleri `verify_opencv.py` içindedir ve sonuçları doğrulamak için kullanılır.
 
 ## İçindekiler
 
@@ -39,7 +39,7 @@ Gri tonlama, histogram eşitleme, konvolüsyon, Gaussian bulanıklaştırma ve S
 - **Türkçe / İngilizce arayüz:** arayüz dili pencerenin sağ üstündeki kutudan, program çalışırken değiştirilebilir.
 - **Işık önizlemesi:** fareyle ışığı gezdirerek normal map'in doku üzerindeki etkisini gösterir; sade doku ile haritalı halini yan yana karşılaştırır.
 - **Komut satırı aracı:** tek komutla harita üretir, betiklerde kullanılabilir.
-- **Testler ve OpenCV ile doğrulama:** elle yazılan işlemlerin doğruluğu hem testlerle hem OpenCV karşılaştırmasıyla gösterilir.
+- **Testler ve doğrulama:** OpenCV tabanlı işlemlerin doğruluğu hem testlerle hem elle yazılmış NumPy karşılaştırmasıyla gösterilir.
 
 ## Hızlı başlangıç (Windows)
 
@@ -51,16 +51,16 @@ Komut yazmadan kurmak ve çalıştırmak için depo kökündeki `.bat` dosyalar�
 
 | Dosya | Ne yapar |
 |---|---|
-| `install.bat` | Projeye özel bir sanal ortam (`texture_tool_project\.venv`) oluşturur ve `requirements.txt` içindeki paketleri (numpy, pillow, pygame-ce) oraya kurar. Sistemdeki Python paketlerine dokunmaz. İsteğe bağlı olarak OpenCV'yi de kurmayı sorar. İnternet bağlantısı gerekir. Yeniden çalıştırmak zararsızdır. |
+| `install.bat` | Projeye özel bir sanal ortam (`texture_tool_project\.venv`) oluşturur ve `requirements.txt` içindeki paketleri (numpy, pillow, opencv-python) oraya kurar. Sistemdeki Python paketlerine dokunmaz. İnternet bağlantısı gerekir. Yeniden çalıştırmak zararsızdır. |
 | `run.bat` | Sekmeli arayüzü açar. Arayüz kapanana kadar siyah komut penceresi açık kalır; hata olursa mesajı orada görünür. |
-| `test.bat` | Testleri ve OpenCV karşılaştırmasını çalıştırıp sonuçları gösterir. OpenCV kurulu değilse o adım atlanır. |
+| `test.bat` | Testleri ve OpenCV–NumPy karşılaştırmasını çalıştırıp sonuçları gösterir. |
 | `uninstall.bat` | `install.bat`'ın kurduklarını geri alır: sanal ortamı ve Python önbellek klasörlerini (`__pycache__`) siler. Silmeden önce onay ister. Proje dosyalarına, örneklere, ürettiğiniz haritalara ve sistemdeki Python'a dokunmaz. |
 
-`.bat` dosyalarının ekrana yazdığı mesajlar İngilizcedir. `install.bat` ve `uninstall.bat` birer evet/hayır sorusu sorar: evet için **Y**, hayır için **N** tuşuna basın.
+`.bat` dosyalarının ekrana yazdığı mesajlar İngilizcedir. `uninstall.bat` bir evet/hayır sorusu sorar: evet için **Y**, hayır için **N** tuşuna basın.
 
 `run.bat` ve `test.bat` sanal ortam varsa onu kullanır. Sanal ortam yoksa sistemdeki Python'u dener; gerekli paketler orada da yoksa önce `install.bat` dosyasını çalıştırmanızı söyler.
 
-**Neden sanal ortam?** Paketler yalnızca bu proje için, proje klasörünün içine kurulur. Böylece bilgisayardaki başka projelerin paket sürümleri değişmez, klasik `pygame` ile `pygame-ce` çakışmaz, yönetici izni gerekmez ve kurulum `uninstall.bat` ile iz bırakmadan geri alınır.
+**Neden sanal ortam?** Paketler yalnızca bu proje için, proje klasörünün içine kurulur. Böylece bilgisayardaki başka projelerin paket sürümleri değişmez, yönetici izni gerekmez ve kurulum `uninstall.bat` ile iz bırakmadan geri alınır.
 
 Projeyi tamamen kaldırmak için `uninstall.bat` çalıştırdıktan sonra proje klasörünü silmeniz yeterlidir.
 
@@ -71,15 +71,12 @@ Linux ve macOS'ta ya da komut satırını tercih ediyorsanız [Elle kurulum](#el
 | Ne | Gerekli mi | Ne için |
 |---|---|---|
 | **Python 3.9 veya üzeri** | Evet | Projenin dili (3.14 ile denenmiştir) |
-| **NumPy** | Evet | Tüm görüntü işleme hesapları |
+| **NumPy** | Evet | Dizi hesapları (normal vektörleri, AO, aydınlatma) |
 | **Pillow** | Evet | Görsel dosyalarını okuma ve yazma; arayüzde görselleri gösterme |
-| **pygame-ce** | Yalnızca `--preview` için | Komut satırından açılan ışık önizleme penceresi |
 | **tkinter** | Yalnızca arayüz için | Sekmeli masaüstü arayüzü. Windows ve macOS'ta Python ile birlikte gelir; Linux'ta `sudo apt install python3-tk` ile kurulur |
-| **opencv-python** | Hayır (isteğe bağlı) | Yalnızca `verify_opencv.py` karşılaştırması; kurulu değilse o adım atlanır |
+| **opencv-python** | Evet | Görüntü işleme adımları (gri tonlama, eşitleme, Gaussian, Sobel) |
 
-NumPy, Pillow ve pygame-ce `requirements.txt` ile kurulur. Aracı çalıştırmak için kamera, ekran kartı ya da internet bağlantısı gerekmez; internet yalnızca paketleri kurarken kullanılır.
-
-`pygame-ce`, pygame'in topluluk sürümüdür ve kodda yine `import pygame` olarak kullanılır. Klasik `pygame` paketiyle aynı anda kurulmamalıdır; ikisi çakışır.
+NumPy, Pillow ve OpenCV `requirements.txt` ile kurulur. Aracı çalıştırmak için kamera, ekran kartı ya da internet bağlantısı gerekmez; internet yalnızca paketleri kurarken kullanılır.
 
 ## Elle kurulum
 
@@ -97,12 +94,6 @@ Paketleri sisteme değil de projeye özel kurmak isterseniz `pip install` komutu
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # Linux / macOS
-```
-
-OpenCV karşılaştırmasını da çalıştırmak isterseniz ayrıca:
-
-```bash
-pip install opencv-python
 ```
 
 > Aşağıdaki tüm komutlar `texture_tool_project/` klasörünün içinden çalıştırılır. `install.bat` ile kurduysanız komutları çalıştırmadan önce o klasörde `.venv\Scripts\activate` yazarak sanal ortamı etkinleştirin.
@@ -136,14 +127,14 @@ Aşağıdaki ekran görüntüleri İngilizce arayüzden alınmıştır; tabloda 
 | 3. Işık Önizleme | Fareyle ışığı gezdirme; 1–4 modları, 4 = sade doku ile haritalı hali yan yana |
 | 4. Döşeme Kontrolü | Seçilen haritayı 2x2, 3x3 ya da 4x4 döşeyerek ek yeri kontrolü |
 | 5. Testler | `test_operations.py` çalıştırılır, sonuçlar renkli gösterilir |
-| 6. OpenCV Doğrulama | Doğruluk ve hız tabloları |
+| 6. OpenCV Doğrulama | OpenCV ile elle yazılmış NumPy karşılaştırması: doğruluk ve hız tabloları |
 | 7. Unity'de Kullanım | Unity'ye aktarma adımları, normal map yönü, sınırlılıklar |
 
 **Işık Önizleme sekmesi.** Fareyi görselin üstünde gezdirdikçe ışık fare yönünden gelir. Karşılaştırma modunda solda haritasız sade doku, sağda normal map ile aydınlatılmış ve height map'ten türetilen AO eklenmiş hali aynı ışık altında görünür:
 
 ![Işık Önizleme sekmesi](docs/gui_light_preview.png)
 
-Arayüzde görüntü işleme yapılmaz; komut satırıyla aynı fonksiyonları çağırır ve sonuçları gösterir. Uzun süren işler arka planda çalıştığı için pencere donmaz. Haritalar üretilirken pencerenin ortasında bir kutu çıkar; yüzdeyi ve o an çalışan adımı (ör. "Aydınlatma temizleniyor") gösterir ve haritalar hazır olunca kaybolur. Yüzde, adımların tahmini maliyetine göre hesaplanır: sürenin büyük kısmı Gaussian bulanıklaştırmalarında geçtiği için her bulanıklaştırma kullanılan yönteme göre (kısa çekirdekte çekirdek boyuyla orantılı, FFT'de sabit) ağırlık alır ve uzun bir bulanıklaştırma sürerken de yüzde artmaya devam eder.
+Arayüzde görüntü işleme yapılmaz; komut satırıyla aynı fonksiyonları çağırır ve sonuçları gösterir. Uzun süren işler arka planda çalıştığı için pencere donmaz. Haritalar üretilirken pencerenin ortasında "Haritalar üretiliyor…" yazısı görünür.
 
 ## Komut satırıyla kullanım
 
@@ -162,9 +153,6 @@ python -m texture_tool brick.jpg --invert
 
 # Unreal Engine için (DirectX tarzı normal map)
 python -m texture_tool input.png --flip-y
-
-# Haritaları üret, ardından pygame ışık önizleme penceresini aç
-python -m texture_tool examples/stone.png --tile --preview
 
 # Tüm seçenekleri listele
 python -m texture_tool -h
@@ -188,21 +176,6 @@ python -m texture_tool -h
 | `--lighting-sigma` | büyük kenar / 16 | Bundan büyük ölçekli parlaklık değişimleri "ışık" sayılıp silinir |
 | `--sigmas` | `1 4 12` | Çok ölçekli detay için bulanıklık sigmaları (ince, orta, geniş) |
 | `--weights` | `0.5 0.3 0.2` | Her sigmanın ağırlığı; sigmalarla aynı sayıda olmalıdır |
-| `--preview` | kapalı | Haritaları kaydettikten sonra pygame ışık önizleme penceresini açar |
-
-### pygame ışık önizlemesi (`--preview`)
-
-Arayüzdeki Işık Önizleme sekmesinin ayrı pencerede açılan halidir.
-
-| Tuş | Görünüm |
-|---|---|
-| `1` | Doku × aydınlatma |
-| `2` | Sadece normal map |
-| `3` | Sadece height map |
-| `4` | Karşılaştırma: solda sade doku, sağda haritalı hali (pencere genişler) |
-| `ESC` | Çıkış |
-
-Işık yönü fare konumundan hesaplanır: fare ana alanın ortasındayken ışık tepeden gelir, kenara gittikçe yatay yöne yatar. Ekran olmayan bir ortamda pencere açılamazsa program çökmez, bir mesaj yazıp çıkar; haritalar o durumda da kaydedilmiş olur.
 
 ### Örnek dokuyu yeniden üretme
 
@@ -222,19 +195,18 @@ Windows'ta `test.bat` aşağıdaki iki adımı art arda çalıştırır.
 python test_operations.py
 ```
 
-Sonunda `24/24 tests passed.` yazmalıdır. pytest kuruluysa `python -m pytest test_operations.py` de çalışır. Testler kamera ya da gerçek fotoğraf gerektirmez. Kontrol ettikleri:
+Sonunda `23/23 tests passed.` yazmalıdır. pytest kuruluysa `python -m pytest test_operations.py` de çalışır. Testler kamera ya da gerçek fotoğraf gerektirmez. Kontrol ettikleri:
 
 - Gri tonlama ağırlıkları (saf kırmızı, yeşil, mavi)
-- Hızlı konvolüsyonun, piksel piksel gezen çift döngülü basit bir referansla aynı sonucu vermesi
-- Gaussian çekirdeğinin toplamının 1 ve simetrik olması; ayrılabilir uygulamanın tam 2D çekirdekle aynı sonucu vermesi
-- Büyük sigma için kullanılan FFT yolunun, normal ve tile modunda doğrudan konvolüsyonla aynı sonucu vermesi
+- Doğrulamada kullanılan elle yazılmış konvolüsyonun, piksel piksel gezen çift döngülü basit bir referansla aynı sonucu vermesi
+- Gaussian çekirdeğinin toplamının 1 ve simetrik olması; `cv2.GaussianBlur` sonucunun tam 2D çekirdekle aynı olması
+- Geniş bulanıklaştırmanın, normal ve tile modunda elle yazılmış konvolüsyonla aynı sonucu vermesi
 - Sobel'in dikey ve yatay kenarlarda beklenen gradyanı vermesi
 - Düz yüzeyde normal map'in her yerde (128, 128, 255) olması; eğimli yüzeyde doğru yöne eğilmesi; `--flip-y` davranışı
 - Tile modunda kenarların sürekli olması
 - Histogram eşitlemenin değerleri 0–255'e yayması
 - Aydınlatma temizlemenin ışık gradyanını silmesi, AO'nun çukurları karartması
 - Önizlemedeki Lambert aydınlatması ve karşılaştırma hesabı
-- Arayüzün ilerleme bildirimlerinin sonucu değiştirmemesi ve yüzdenin yalnızca artması
 - 1024x1024 bir görselin kabul edilebilir sürede işlenmesi
 
 ### OpenCV ile doğrulama
@@ -243,38 +215,34 @@ Sonunda `24/24 tests passed.` yazmalıdır. pytest kuruluysa `python -m pytest t
 python verify_opencv.py
 ```
 
-"Bu doğru çalışıyor mu?" sorusunu bağımsız bir kaynakla cevaplamak için elle yazılan işlemler, OpenCV'nin hazır fonksiyonlarıyla aynı girdide karşılaştırılır. OpenCV yalnızca bu dosyada kullanılır; ana kodda ve `requirements.txt` içinde yoktur. `opencv-python` kurulu değilse betik hata vermez, karşılaştırmayı atlar.
+"Bu doğru çalışıyor mu?" sorusunu bağımsız bir uygulamayla cevaplamak için aracın kullandığı OpenCV işlemleri, aynı algoritmaların bu dosyada NumPy ile elle yazılmış halleriyle aynı girdide karşılaştırılır. Elle yazılan kod aracın kendisinde kullanılmaz.
 
 OpenCV 5.1.0 ile alınan sonuçlar (256x256 rastgele görsel):
 
-| İşlem | OpenCV karşılığı | En büyük fark |
+| İşlem | OpenCV fonksiyonu | En büyük fark |
 |---|---|---|
-| Gri tonlama | `cvtColor(RGB2GRAY)` | 2.4e-05 (OpenCV float32 hassasiyetinde hesaplar) |
-| Konvolüsyon (reflect) | `filter2D` | 0 |
-| Konvolüsyon (wrap) | `copyMakeBorder(WRAP)` + `filter2D` | 0 |
-| Gaussian (σ = 1, 4, 12) | `GaussianBlur` | 2e-13 |
-| Sobel | `Sobel(ksize=3)` | 2e-13 |
-| Histogram eşitleme | `equalizeHist` | 0 |
+| Gri tonlama | `cvtColor(RGB2GRAY)` | 2.7e-05 |
+| Konvolüsyon | `filter2D` | 0 |
+| Gaussian (σ = 1, 4, 12; reflect ve wrap) | `GaussianBlur` | 2e-13 |
+| Sobel (reflect ve wrap) | `Sobel(ksize=3)` | 2e-13 |
+| Histogram eşitleme | `equalizeHist` | 0.49 gri seviye |
 
-1e-13 düzeyindeki farklar, toplama sırasından gelen kayan nokta yuvarlamasıdır. İki karşılaştırmanın açıklaması:
-
-- **Sobel:** OpenCV'de y ekseni aşağı doğru pozitiftir. Bu projede OpenGL tarzı normal map'ler için yukarı pozitif alındığından, bizim gy değerimiz OpenCV'ninkinin tam eksisidir.
-- **Wrap konvolüsyon:** `filter2D`, `BORDER_WRAP` dolgusunu desteklemez. Bu yüzden önce `copyMakeBorder` ile sarmalı dolgu yapılır, sonra filtrelenir.
+1e-13 düzeyindeki farklar kayan nokta yuvarlamasıdır. Gri tonlamayı OpenCV float32 hassasiyetinde hesaplar. `equalizeHist` tam gri seviyelere yuvarladığı için yarım seviyeye kadar fark beklenir.
 
 Hız karşılaştırması (aynı makine, en iyi 3 ölçüm; başka bir bilgisayarda süreler farklı çıkar):
 
-| Boyut | İşlem | Bu proje | OpenCV | Oran |
+| Boyut | İşlem | NumPy (elle) | OpenCV | Oran |
 |---|---|---|---|---|
-| 512×512 | Gaussian σ=4 | 12 ms | 3.2 ms | 3.7x |
-| 512×512 | Gaussian σ=32 | 14 ms | 27 ms | 0.52x |
-| 512×512 | Sobel | 3.9 ms | 1.3 ms | 3.1x |
-| 512×512 | Histogram eşitleme | 1.5 ms | 0.1 ms | 13x |
-| 1024×1024 | Gaussian σ=4 | 47 ms | 12 ms | 3.9x |
-| 1024×1024 | Gaussian σ=64 (aydınlatma temizleme) | 65 ms | 259 ms | 0.25x |
-| 1024×1024 | Sobel | 15 ms | 4.7 ms | 3.1x |
-| 1024×1024 | Histogram eşitleme | 5.7 ms | 0.7 ms | 8.7x |
+| 512×512 | Gaussian σ=4 | 40 ms | 4.0 ms | 9.9x |
+| 512×512 | Gaussian σ=32 | 313 ms | 13 ms (FFT) | 24x |
+| 512×512 | Sobel | 16 ms | 2.2 ms | 7.4x |
+| 512×512 | Histogram eşitleme | 1.9 ms | 0.8 ms | 2.3x |
+| 1024×1024 | Gaussian σ=4 | 162 ms | 16 ms | 10x |
+| 1024×1024 | Gaussian σ=64 | 2497 ms | 50 ms (FFT) | 50x |
+| 1024×1024 | Sobel | 68 ms | 8.9 ms | 7.6x |
+| 1024×1024 | Histogram eşitleme | 7.7 ms | 4.1 ms | 1.9x |
 
-Oran = bu projenin süresi / OpenCV süresi; 1'in altı bu projenin daha hızlı olduğu anlamına gelir. Sonuçlar aynıdır. OpenCV C++ ile yazılmış ve SIMD işlemci komutlarıyla optimize edilmiştir; bu proje NumPy kodudur. Büyük sigmada bu proje FFT kullandığı için (maliyeti çekirdek boyuyla büyümez) OpenCV'nin doğrudan toplamından daha hızlıdır. Küçük sigma, Sobel ve histogramda kalan fark NumPy'ın kendi sınırıdır (örneğin yalnızca `np.bincount` 2.5 ms sürer); bunu kapatmak C/SIMD kodu gerektirir. Hızlandırmaların açıklaması için aşağıdaki "Konvolüsyon nasıl hızlı?" bölümüne bakın.
+Oran = NumPy süresi / OpenCV süresi. OpenCV C++ ile yazılmış ve SIMD işlemci komutlarıyla optimize edilmiştir.
 
 ## Nasıl çalışır
 
@@ -290,16 +258,13 @@ Araç, "açık renk yüksek, koyu renk çukurdur" varsayımıyla fotoğrafın pa
 
 **Işık önizlemesi nasıl hesaplanır?** Her piksel için Lambert aydınlatması uygulanır: `parlaklık = max(0, n · L)`. Burada `n` normal map'ten okunan yüzey normali, `L` fare konumundan hesaplanan ışık yönüdür. Hesap tüm pikseller için tek bir NumPy işlemiyle yapılır.
 
-**Konvolüsyon nasıl hızlı?** Pikseller tek tek gezilmez. Çekirdeğin her hücresi için görselin kaydırılmış bir kopyası o hücrenin ağırlığıyla çarpılıp toplanır. Böylece döngü yalnızca çekirdek hücreleri üzerinde döner (3×3 için 9 tur) ve her tur tek bir NumPy işlemidir. Gaussian ayrılabilir bir çekirdek olduğu için önce satırlara, sonra sütunlara 1D olarak uygulanır (k² yerine 2k işlem). Bunun üzerine şu hızlandırmalar yapılmıştır (hepsi elle yazılmış NumPy; sonuç değişmez, fark ~1e-13):
+**Konvolüsyon nedir?** Çekirdek denen küçük bir ağırlık tablosu her pikselin üzerine yerleştirilir; komşular ağırlıklarıyla çarpılıp toplanır. Gaussian ayrılabilir bir çekirdek olduğu için önce satırlara, sonra sütunlara 1D olarak uygulanabilir (k² yerine 2k işlem). `verify_opencv.py` bunu piksel döngüsü olmadan, görselin kaydırılmış kopyalarını toplayarak yapar.
 
-- **Simetrik çift toplama:** Gaussian çekirdeği simetriktir; merkeze aynı uzaklıktaki iki hücrenin ağırlığı eşittir. Bu iki kaydırılmış kopya önce toplanır, sonra tek kez çarpılır; çarpma sayısı yarıya iner. Ara sonuçlar için her adımda yeni dizi açılmaz, aynı tampon kullanılır.
-- **Uzun çekirdekte FFT:** Çekirdek uzunluğu 31 ve üzerindeyse (yaklaşık σ ≥ 5) 1D konvolüsyon `np.fft` ile yapılır: konvolüsyon teoremine göre görüntüde konvolüsyon, frekans uzayında eleman eleman çarpmadır. Maliyeti çekirdek boyuna neredeyse bağlı değildir; aydınlatma temizlemedeki σ=64 bulanıklaştırma ~2 sn'den ~65 ms'ye iner. FFT dairesel çalıştığı için dolgulu satır en az kendi uzunluğunda bir FFT boyuyla dönüştürülür; böylece sarma etkisi yalnızca atılan kenara düşer ve tutulan kısım normal konvolüsyonla birebir aynıdır (tile modu dahil). FFT boyu, asal çarpanları yalnızca 2, 3 ve 5 olan en küçük uzunluk seçilir, çünkü FFT bu uzunluklarda en hızlıdır.
-- **Ayrılabilir Sobel:** `SOBEL_X = [1, 2, 1]ᵀ × [−1, 0, 1]`, `SOBEL_Y = [1, 0, −1]ᵀ × [1, 2, 1]`. Her türev bir yumuşatma ve bir fark olarak, tek bir dolgulu kopyadan hesaplanır.
-- **Histogram:** Değerler yalnızca bir kez yuvarlanır; girdi zaten uint8 ise doğrudan kullanılır.
+**Geniş bulanıklaştırma neden FFT ile?** `cv2.GaussianBlur`'un süresi çekirdek boyuyla artar. σ ≥ 10 olduğunda araç bunun yerine FFT kullanır: konvolüsyon teoremine göre görüntüde konvolüsyon, frekans uzayında çarpmadır ve süresi çekirdek boyuna neredeyse bağlı değildir. 1024×1024'te σ=64 için süre 370 ms'den 50 ms'ye iner; sonuç aynıdır (fark ~1e-13).
 
-**Konvolüsyon tanımı.** Kodda çekirdek ters çevrilmez; matematikte buna korelasyon denir ve OpenCV `filter2D` de aynı şekilde çalışır. Gaussian ve kutu çekirdekleri simetrik olduğu için sonuç değişmez. Sobel çekirdekleri bu tanıma göre `gx = sağ − sol` ve `gy = üst − alt` verecek şekilde yazılmıştır.
+**Sobel'in yönü.** OpenCV'de y ekseni aşağı doğru pozitiftir. OpenGL tarzı normal map'ler yukarıyı pozitif aldığı için `gy`'nin işareti çevrilir: `gx = sağ − sol`, `gy = üst − alt`.
 
-**Tile modu.** Kenar dolgusu `wrap` olduğunda sağdan taşan çekirdek soldaki piksellere bakar. Doku bir halka gibi işlendiği için yan yana dizildiğinde ek yeri oluşmaz. Testler bunu "önce kaydırıp işlemek = işleyip kaydırmak" eşitliğiyle doğrular.
+**Tile modu.** OpenCV filtreleri `BORDER_WRAP` dolgusunu desteklemediği için dolgu önce `copyMakeBorder` ile eklenir, filtreden sonra kesilir. Kenar dolgusu `wrap` olduğunda sağdan taşan çekirdek soldaki piksellere bakar. Doku bir halka gibi işlendiği için yan yana dizildiğinde ek yeri oluşmaz. Testler bunu "önce kaydırıp işlemek = işleyip kaydırmak" eşitliğiyle doğrular.
 
 Koddaki her fonksiyonun başında ne yaptığını ve nedenini anlatan kısa bir açıklama (İngilizce) vardır.
 
@@ -308,16 +273,13 @@ Koddaki her fonksiyonun başında ne yaptığını ve nedenini anlatan kısa bir
 | Ne | Ne için kullanıldı | Neden |
 |---|---|---|
 | **Python 3** | Projenin dili | Dersin dili; NumPy ile dizi işlemleri kısa ve okunaklı yazılır |
-| **NumPy** | Tüm görüntü işleme ve aydınlatma hesapları | Görsel bir sayı dizisidir; NumPy bu diziler üzerinde piksel döngüsü yazmadan, tek seferde işlem yapmayı sağlar |
-| **Pillow** | Görsel dosyalarını okuma ve yazma; arayüzde görselleri pencereye aktarma | PNG/JPG açıp kaydetmek için; görüntü işleme algoritmalarında kullanılmaz |
-| **pygame-ce** | `--preview` ile açılan ışık önizleme penceresi | Her karede yeniden hesaplanan görüntüyü hızlıca ekrana çizmek için. Klasik `pygame`'in yeni Python sürümleri için hazır paketi olmadığından topluluk sürümü kullanıldı |
+| **NumPy** | Normal vektörleri, AO, aydınlatma ve elle yazılmış doğrulama kodu | Görsel bir sayı dizisidir; NumPy bu diziler üzerinde piksel döngüsü yazmadan, tek seferde işlem yapmayı sağlar |
+| **Pillow** | Görsel dosyalarını okuma ve yazma; arayüzde görselleri pencereye aktarma | PNG/JPG açıp kaydetmek için; `cv2.imread` Windows'ta Türkçe karakterli yolları açamayabildiğinden dosya işleri Pillow'da kaldı |
 | **tkinter** (Python ile gelir) | Sekmeli masaüstü arayüzü | Ek kurulum gerektirmez; sekme, tablo ve dosya seçme pencereleri hazır gelir |
 | **argparse** (Python ile gelir) | Komut satırı parametreleri | Ek kurulum gerektirmez, `-h` yardımını kendisi üretir |
 | **threading, queue** (Python ile gelir) | Arayüzde uzun işleri arka planda çalıştırma | Harita üretirken ya da test çalışırken pencere donmasın diye |
-| **OpenCV** (isteğe bağlı) | Yalnızca `verify_opencv.py` | Elle yazılan işlemlerin doğruluğunu bağımsız bir kaynakla karşılaştırmak için |
+| **OpenCV** | Gri tonlama, histogram eşitleme, Gaussian, Sobel, yeniden boyutlandırma | Hızlı ve yaygın kullanılan, denenmiş görüntü işleme fonksiyonları sunar |
 | **Windows .bat dosyaları** | Kurulum, çalıştırma, test ve kaldırma | Komut satırı bilmeyen biri projeyi çift tıklayarak kurup çalıştırabilsin diye |
-
-**Ana kodda bilerek kullanılmayanlar:** OpenCV, SciPy ve scikit-image. Dersin amacı algoritmaların nasıl çalıştığını göstermek olduğu için `cv2.Sobel` ya da `cv2.GaussianBlur` gibi hazır fonksiyonlar yerine hepsi elle yazıldı.
 
 **Tasarım tercihleri:**
 
@@ -334,17 +296,17 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: sanal ortamı kurar, paketleri yükler
 ├── run.bat                        Windows: arayüzü açar
-├── test.bat                       Windows: testleri ve OpenCV karşılaştırmasını çalıştırır
+├── test.bat                       Windows: testleri ve OpenCV–NumPy karşılaştırmasını çalıştırır
 ├── uninstall.bat                  Windows: sanal ortamı ve önbelleği siler
 ├── docs/                          README'deki arayüz ekran görüntüleri
 └── texture_tool_project/
-    ├── requirements.txt           numpy, pillow, pygame-ce
+    ├── requirements.txt           numpy, pillow, opencv-python
     ├── test_operations.py         Testler
-    ├── verify_opencv.py           OpenCV ile doğruluk ve hız karşılaştırması
+    ├── verify_opencv.py           Elle yazılmış NumPy algoritmaları ve OpenCV ile karşılaştırması
     ├── texture_tool/
-    │   ├── operations.py          Gri tonlama, histogram eşitleme, konvolüsyon, Gaussian, yüksek geçiren filtre, Sobel
+    │   ├── operations.py          Gri tonlama, histogram eşitleme, Gaussian, yüksek geçiren filtre, Sobel
     │   ├── maps.py                Height map, normal map, ambient occlusion
-    │   ├── preview.py             Lambert aydınlatma hesapları ve pygame önizleme penceresi
+    │   ├── preview.py             Lambert aydınlatma hesapları
     │   ├── gui.py                 Sekmeli masaüstü arayüzü (tkinter)
     │   ├── i18n.py                Arayüz metinleri (İngilizce ve Türkçe)
     │   └── __main__.py            Komut satırı arayüzü
@@ -384,7 +346,7 @@ Unity ve Godot **OpenGL tarzı** (yeşil = yukarı) normal map bekler; varsayıl
 
 Final project for a Digital Image Analysis course. A Python tool that generates a **height map**, a **normal map** and an optional **ambient occlusion (AO)** map from a photo of a material such as stone, brick or wood. The outputs can be used directly in game engines such as Unity, Godot and Unreal.
 
-Every image processing step (grayscale conversion, histogram equalization, convolution, Gaussian blur, Sobel) is **written by hand with NumPy**; the main code does not use OpenCV, SciPy or scikit-image.
+Image processing steps such as grayscale conversion, histogram equalization, Gaussian blur and Sobel are done with **OpenCV**. The same algorithms **written by hand with NumPy** are in `verify_opencv.py`, where they are used to verify the results.
 
 ## Contents
 
@@ -411,7 +373,7 @@ Every image processing step (grayscale conversion, histogram equalization, convo
 - **English / Turkish interface:** the interface language can be changed from the box at the top right of the window while the program is running.
 - **Light preview:** move the mouse to move the light and see what the normal map does to the texture; compares the plain texture with the mapped one side by side.
 - **Command-line tool:** generates the maps with a single command and can be used in scripts.
-- **Tests and OpenCV verification:** the hand-written operations are checked both by tests and by comparison against OpenCV.
+- **Tests and verification:** the OpenCV-based operations are checked both by tests and by comparison against hand-written NumPy versions.
 
 ## Quick start (Windows)
 
@@ -423,16 +385,16 @@ To install and run without typing commands, double-click the `.bat` files in the
 
 | File | What it does |
 |---|---|
-| `install.bat` | Creates a virtual environment for this project (`texture_tool_project\.venv`) and installs the packages in `requirements.txt` (numpy, pillow, pygame-ce) into it. It does not touch the Python packages installed on the system. It asks whether to install OpenCV as well. Needs an internet connection. Safe to run again. |
+| `install.bat` | Creates a virtual environment for this project (`texture_tool_project\.venv`) and installs the packages in `requirements.txt` (numpy, pillow, opencv-python) into it. It does not touch the Python packages installed on the system. Needs an internet connection. Safe to run again. |
 | `run.bat` | Opens the tabbed interface. The black console window stays open until the interface is closed; if something fails, the message appears there. |
-| `test.bat` | Runs the tests and the OpenCV comparison and shows the results. The comparison is skipped if OpenCV is not installed. |
+| `test.bat` | Runs the tests and the OpenCV–NumPy comparison and shows the results. |
 | `uninstall.bat` | Undoes what `install.bat` did: deletes the virtual environment and Python's cache folders (`__pycache__`). Asks for confirmation first. It does not touch the project files, the examples, the maps you generated or the system Python. |
 
-The `.bat` files print their messages in English. `install.bat` and `uninstall.bat` ask one yes/no question each: press **Y** for yes, **N** for no.
+The `.bat` files print their messages in English. `uninstall.bat` asks one yes/no question: press **Y** for yes, **N** for no.
 
 `run.bat` and `test.bat` use the virtual environment if it exists. Otherwise they try the system Python; if the required packages are missing there too, they tell you to run `install.bat` first.
 
-**Why a virtual environment?** The packages are installed only for this project, inside the project folder. Package versions used by other projects on the computer are not changed, classic `pygame` and `pygame-ce` cannot clash, no administrator rights are needed, and `uninstall.bat` removes the installation without leaving anything behind.
+**Why a virtual environment?** The packages are installed only for this project, inside the project folder. Package versions used by other projects on the computer are not changed, no administrator rights are needed, and `uninstall.bat` removes the installation without leaving anything behind.
 
 To remove the project completely, run `uninstall.bat` and then delete the project folder.
 
@@ -443,15 +405,12 @@ On Linux and macOS, or if you prefer the command line, see [Manual installation]
 | What | Required | Used for |
 |---|---|---|
 | **Python 3.9 or newer** | Yes | The language of the project (tested with 3.14) |
-| **NumPy** | Yes | All image processing computations |
+| **NumPy** | Yes | Array computations (normal vectors, AO, lighting) |
 | **Pillow** | Yes | Reading and writing image files; showing images in the interface |
-| **pygame-ce** | Only for `--preview` | The light preview window opened from the command line |
 | **tkinter** | Only for the interface | The tabbed desktop interface. Ships with Python on Windows and macOS; on Linux install it with `sudo apt install python3-tk` |
-| **opencv-python** | No (optional) | Only the `verify_opencv.py` comparison; that step is skipped if it is not installed |
+| **opencv-python** | Yes | The image processing steps (grayscale, equalization, Gaussian, Sobel) |
 
-NumPy, Pillow and pygame-ce are installed from `requirements.txt`. Running the tool needs no camera, graphics card or internet connection; the internet is used only while installing the packages.
-
-`pygame-ce` is the community edition of pygame and is still imported as `import pygame`. It must not be installed together with the classic `pygame` package; the two clash.
+NumPy, Pillow and OpenCV are installed from `requirements.txt`. Running the tool needs no camera, graphics card or internet connection; the internet is used only while installing the packages.
 
 ## Manual installation
 
@@ -469,12 +428,6 @@ To install the packages for this project only instead of system-wide, create a v
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # Linux / macOS
-```
-
-To run the OpenCV comparison as well:
-
-```bash
-pip install opencv-python
 ```
 
 > All commands below are run from inside the `texture_tool_project/` folder. If you installed with `install.bat`, activate the virtual environment first by typing `.venv\Scripts\activate` in that folder.
@@ -506,14 +459,14 @@ The interface texts of both languages are kept in `texture_tool/i18n.py`. Text t
 | 3. Light Preview | Move the light with the mouse; modes 1–4, 4 = plain texture next to the mapped one |
 | 4. Tiling Check | Tiles the selected map 2x2, 3x3 or 4x4 to check for seams |
 | 5. Tests | Runs `test_operations.py` and shows the results in color |
-| 6. OpenCV Verification | Accuracy and speed tables |
+| 6. OpenCV Verification | OpenCV against hand-written NumPy: accuracy and speed tables |
 | 7. Using in Unity | Import steps for Unity, normal map direction, limitations |
 
 **Light preview tab.** As you move the mouse over the image, the light comes from the direction of the mouse. In comparison mode the left side shows the plain texture without maps, and the right side shows it lit with the normal map plus the AO derived from the height map, both under the same light:
 
 ![Light preview tab](docs/gui_light_preview.png)
 
-The interface does no image processing of its own; it calls the same functions as the command line and displays the results. Long-running work runs in the background, so the window does not freeze. While the maps are generated, a box in the middle of the window shows the percentage and the step that is running (e.g. "Removing lighting"), and disappears when the maps are ready. The percentage is based on the estimated cost of each step: most of the time is spent in Gaussian blurs, so each blur is weighted by the method it uses (in proportion to the kernel size for a short kernel, a fixed amount for the FFT), and the percentage keeps rising while a long blur is running.
+The interface does no image processing of its own; it calls the same functions as the command line and displays the results. Long-running work runs in the background, so the window does not freeze. While the maps are generated, "Generating maps…" is shown in the middle of the window.
 
 ## Using the command line
 
@@ -532,9 +485,6 @@ python -m texture_tool brick.jpg --invert
 
 # For Unreal Engine (DirectX-style normal map)
 python -m texture_tool input.png --flip-y
-
-# Generate the maps, then open the pygame light preview window
-python -m texture_tool examples/stone.png --tile --preview
 
 # List all options
 python -m texture_tool -h
@@ -558,21 +508,6 @@ python -m texture_tool -h
 | `--lighting-sigma` | longer side / 16 | Brightness changes larger than this scale are treated as lighting and removed |
 | `--sigmas` | `1 4 12` | Blur sigmas for multi-scale detail (fine, medium, coarse) |
 | `--weights` | `0.5 0.3 0.2` | Weight of each sigma; must have as many values as the sigmas |
-| `--preview` | off | Opens the pygame light preview window after saving the maps |
-
-### pygame light preview (`--preview`)
-
-The same view as the Light preview tab of the interface, in a separate window.
-
-| Key | View |
-|---|---|
-| `1` | Texture × lighting |
-| `2` | Normal map only |
-| `3` | Height map only |
-| `4` | Comparison: plain texture on the left, mapped texture on the right (the window widens) |
-| `ESC` | Quit |
-
-The light direction is computed from the mouse position: with the mouse at the center of the main area the light comes from straight above, and it tilts toward horizontal as the mouse moves to the edge. If no window can be opened because there is no display, the program does not crash; it prints a message and exits, and the maps are still saved.
 
 ### Regenerating the sample texture
 
@@ -592,19 +527,18 @@ On Windows, `test.bat` runs the two steps below one after the other.
 python test_operations.py
 ```
 
-The last line should read `24/24 tests passed.` If pytest is installed, `python -m pytest test_operations.py` works too. The tests need no camera and no real photo. They check:
+The last line should read `23/23 tests passed.` If pytest is installed, `python -m pytest test_operations.py` works too. The tests need no camera and no real photo. They check:
 
 - The grayscale weights (pure red, green, blue)
-- That the fast convolution gives the same result as a simple double-loop reference that visits every pixel
-- That the Gaussian kernel sums to 1 and is symmetric; that the separable implementation matches the full 2D kernel
-- That the FFT path used for a large sigma gives the same result as the direct convolution, in normal and tile mode
+- That the hand-written convolution used for verification gives the same result as a simple double-loop reference that visits every pixel
+- That the Gaussian kernel sums to 1 and is symmetric; that `cv2.GaussianBlur` matches the full 2D kernel
+- That a wide blur gives the same result as the hand-written convolution, in normal and tile mode
 - That Sobel gives the expected gradient on vertical and horizontal edges
 - That the normal map is (128, 128, 255) everywhere on a flat surface; that it tilts the right way on a slope; the `--flip-y` behavior
 - That edges are continuous in tile mode
 - That histogram equalization spreads the values over 0–255
 - That lighting removal removes a light gradient and that AO darkens pits
 - The Lambert lighting and the comparison computation of the preview
-- That the progress reports used by the interface do not change the result and only grow
 - That a 1024x1024 image is processed in acceptable time
 
 ### Verification against OpenCV
@@ -613,38 +547,34 @@ The last line should read `24/24 tests passed.` If pytest is installed, `python 
 python verify_opencv.py
 ```
 
-To answer "does this work correctly?" with an independent source, the hand-written operations are compared against OpenCV's built-in functions on the same input. OpenCV is used only in this file; it is not in the main code or in `requirements.txt`. If `opencv-python` is not installed, the script does not fail; it skips the comparison.
+To answer "does this work correctly?" with an independent implementation, the OpenCV operations used by the tool are compared, on the same input, against the same algorithms written by hand with NumPy in this file. The hand-written code is not used by the tool itself.
 
 Results with OpenCV 5.1.0 (256x256 random image):
 
-| Operation | OpenCV counterpart | Largest difference |
+| Operation | OpenCV function | Largest difference |
 |---|---|---|
-| Grayscale | `cvtColor(RGB2GRAY)` | 2.4e-05 (OpenCV computes in float32 precision) |
-| Convolution (reflect) | `filter2D` | 0 |
-| Convolution (wrap) | `copyMakeBorder(WRAP)` + `filter2D` | 0 |
-| Gaussian (σ = 1, 4, 12) | `GaussianBlur` | 2e-13 |
-| Sobel | `Sobel(ksize=3)` | 2e-13 |
-| Histogram equalization | `equalizeHist` | 0 |
+| Grayscale | `cvtColor(RGB2GRAY)` | 2.7e-05 |
+| Convolution | `filter2D` | 0 |
+| Gaussian (σ = 1, 4, 12; reflect and wrap) | `GaussianBlur` | 2e-13 |
+| Sobel (reflect and wrap) | `Sobel(ksize=3)` | 2e-13 |
+| Histogram equalization | `equalizeHist` | 0.49 gray level |
 
-Differences around 1e-13 are floating-point rounding caused by the order of additions. Notes on two of the comparisons:
-
-- **Sobel:** In OpenCV the y axis is positive downward. This project takes up as positive for OpenGL-style normal maps, so our gy is exactly the negative of OpenCV's.
-- **Wrap convolution:** `filter2D` does not support `BORDER_WRAP` padding. The image is therefore wrap-padded with `copyMakeBorder` first and filtered afterwards.
+Differences around 1e-13 are floating-point rounding. OpenCV computes the grayscale conversion in float32 precision. `equalizeHist` rounds to whole gray levels, so a difference of up to half a level is expected.
 
 Speed comparison (same machine, best of 3 runs; times will differ on another computer):
 
-| Size | Operation | This project | OpenCV | Ratio |
+| Size | Operation | NumPy (by hand) | OpenCV | Ratio |
 |---|---|---|---|---|
-| 512×512 | Gaussian σ=4 | 12 ms | 3.2 ms | 3.7x |
-| 512×512 | Gaussian σ=32 | 14 ms | 27 ms | 0.52x |
-| 512×512 | Sobel | 3.9 ms | 1.3 ms | 3.1x |
-| 512×512 | Histogram equalization | 1.5 ms | 0.1 ms | 13x |
-| 1024×1024 | Gaussian σ=4 | 47 ms | 12 ms | 3.9x |
-| 1024×1024 | Gaussian σ=64 (lighting removal) | 65 ms | 259 ms | 0.25x |
-| 1024×1024 | Sobel | 15 ms | 4.7 ms | 3.1x |
-| 1024×1024 | Histogram equalization | 5.7 ms | 0.7 ms | 8.7x |
+| 512×512 | Gaussian σ=4 | 40 ms | 4.0 ms | 9.9x |
+| 512×512 | Gaussian σ=32 | 313 ms | 13 ms (FFT) | 24x |
+| 512×512 | Sobel | 16 ms | 2.2 ms | 7.4x |
+| 512×512 | Histogram equalization | 1.9 ms | 0.8 ms | 2.3x |
+| 1024×1024 | Gaussian σ=4 | 162 ms | 16 ms | 10x |
+| 1024×1024 | Gaussian σ=64 | 2497 ms | 50 ms (FFT) | 50x |
+| 1024×1024 | Sobel | 68 ms | 8.9 ms | 7.6x |
+| 1024×1024 | Histogram equalization | 7.7 ms | 4.1 ms | 1.9x |
 
-Ratio = this project's time / OpenCV's time; below 1 means this project is faster. The results are the same. OpenCV is written in C++ and optimized with SIMD processor instructions; this project is NumPy code. For a large sigma this project uses the FFT, whose cost does not grow with the kernel size, so there it is faster than OpenCV's direct sum. The gap that remains for a small sigma, Sobel and the histogram is NumPy's own limit (`np.bincount` alone takes 2.5 ms, for example); closing it would need C/SIMD code. See "How is the convolution fast?" below for an explanation of the speed-ups.
+Ratio = NumPy time / OpenCV time. OpenCV is written in C++ and optimized with SIMD processor instructions.
 
 ## How it works
 
@@ -660,16 +590,13 @@ The tool assumes that "light is high, dark is low", turns the brightness of the 
 
 **How is the light preview computed?** Lambert lighting is applied to every pixel: `brightness = max(0, n · L)`, where `n` is the surface normal read from the normal map and `L` is the light direction computed from the mouse position. The computation is done for all pixels with a single NumPy operation.
 
-**How is the convolution fast?** Pixels are not visited one by one. For each cell of the kernel, a shifted copy of the image is multiplied by that cell's weight and added up. The loop therefore runs over the kernel cells only (9 iterations for 3×3), and each iteration is a single NumPy operation. Because the Gaussian kernel is separable, it is applied in 1D to the rows first and then to the columns (2k operations instead of k²). On top of this, the following speed-ups are used (all hand-written NumPy; the result does not change, the difference is ~1e-13):
+**What is convolution?** A small table of weights, the kernel, is placed on every pixel; the neighbors are multiplied by their weights and added up. Because the Gaussian kernel is separable, it can be applied in 1D to the rows first and then to the columns (2k operations instead of k²). `verify_opencv.py` does this without a pixel loop, by adding shifted copies of the image.
 
-- **Symmetric pair sum:** The Gaussian kernel is symmetric; two cells at the same distance from the center have the same weight. Their two shifted copies are added first and multiplied only once, which halves the number of multiplications. Intermediate results reuse the same buffer instead of allocating a new array at every step.
-- **FFT for a long kernel:** When the kernel is 31 or more long (about σ ≥ 5), the 1D convolution is done with `np.fft`: by the convolution theorem, convolution in the image is element-wise multiplication in the frequency domain. Its cost hardly depends on the kernel size; the σ=64 blur of lighting removal drops from ~2 s to ~65 ms. Because the FFT is circular, each padded row is transformed with an FFT length at least as long as the row, so the wrap-around only touches the discarded border and the kept part is exactly the ordinary convolution (tile mode included). The FFT length is the smallest length whose only prime factors are 2, 3 and 5, because the FFT is fastest for such lengths.
-- **Separable Sobel:** `SOBEL_X = [1, 2, 1]ᵀ × [−1, 0, 1]`, `SOBEL_Y = [1, 0, −1]ᵀ × [1, 2, 1]`. Each derivative is computed as one smoothing and one difference, from a single padded copy.
-- **Histogram:** Values are rounded only once; uint8 input is used as it is.
+**Why is a wide blur done with the FFT?** The time of `cv2.GaussianBlur` grows with the kernel size. For σ ≥ 10 the tool uses the FFT instead: by the convolution theorem, convolution in the image is multiplication in frequency space, and its time hardly depends on the kernel size. At 1024×1024 with σ=64 the time drops from 370 ms to 50 ms; the result is the same (difference ~1e-13).
 
-**Definition of convolution.** The kernel is not flipped in the code; mathematically this is called correlation, and OpenCV's `filter2D` works the same way. The result is unchanged for the Gaussian and box kernels because they are symmetric. The Sobel kernels are written for this definition so that `gx = right − left` and `gy = top − bottom`.
+**Direction of Sobel.** In OpenCV the y axis is positive downward. OpenGL-style normal maps take up as positive, so the sign of `gy` is flipped: `gx = right − left`, `gy = top − bottom`.
 
-**Tile mode.** With `wrap` padding, a kernel that runs past the right edge looks at the pixels on the left. The texture is processed as a ring, so no seam appears when it is repeated. The tests verify this with the equality "shift then process = process then shift".
+**Tile mode.** The OpenCV filters do not support `BORDER_WRAP` padding, so the padding is added with `copyMakeBorder` first and cut off after filtering. With `wrap` padding, a kernel that runs past the right edge looks at the pixels on the left. The texture is processed as a ring, so no seam appears when it is repeated. The tests verify this with the equality "shift then process = process then shift".
 
 Every function in the code starts with a short comment that says what it does and why.
 
@@ -678,16 +605,13 @@ Every function in the code starts with a short comment that says what it does an
 | What | Used for | Why |
 |---|---|---|
 | **Python 3** | The language of the project | The language of the course; array operations are short and readable with NumPy |
-| **NumPy** | All image processing and lighting computations | An image is an array of numbers; NumPy operates on whole arrays at once without writing pixel loops |
+| **NumPy** | Normal vectors, AO, lighting and the hand-written verification code | An image is an array of numbers; NumPy operates on whole arrays at once without writing pixel loops |
 | **Pillow** | Reading and writing image files; passing images to the interface window | To open and save PNG/JPG; not used in the image processing algorithms |
-| **pygame-ce** | The light preview window opened with `--preview` | To draw an image that is recomputed every frame quickly. The community edition was used because classic `pygame` has no ready-made package for recent Python versions |
 | **tkinter** (ships with Python) | The tabbed desktop interface | Needs no extra installation; tabs, tables and file dialogs are built in |
 | **argparse** (ships with Python) | Command-line options | Needs no extra installation and generates the `-h` help itself |
 | **threading, queue** (ship with Python) | Running long work in the background in the interface | So the window does not freeze while maps are generated or tests run |
-| **OpenCV** (optional) | Only `verify_opencv.py` | To compare the hand-written operations against an independent source |
+| **OpenCV** | Grayscale, histogram equalization, Gaussian, Sobel, resizing | Offers fast, widely used and well-tested image processing functions |
 | **Windows .bat files** | Install, run, test and uninstall | So that someone who does not use the command line can install and run the project by double-clicking |
-
-**Deliberately not used in the main code:** OpenCV, SciPy and scikit-image. The aim of the course is to show how the algorithms work, so everything is written by hand instead of calling ready-made functions such as `cv2.Sobel` or `cv2.GaussianBlur`.
 
 **Design choices:**
 
@@ -704,17 +628,17 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: creates the virtual environment, installs the packages
 ├── run.bat                        Windows: opens the interface
-├── test.bat                       Windows: runs the tests and the OpenCV comparison
+├── test.bat                       Windows: runs the tests and the OpenCV–NumPy comparison
 ├── uninstall.bat                  Windows: deletes the virtual environment and the cache
 ├── docs/                          Interface screenshots used in this README
 └── texture_tool_project/
-    ├── requirements.txt           numpy, pillow, pygame-ce
+    ├── requirements.txt           numpy, pillow, opencv-python
     ├── test_operations.py         Tests
-    ├── verify_opencv.py           Accuracy and speed comparison against OpenCV
+    ├── verify_opencv.py           Hand-written NumPy algorithms and their comparison with OpenCV
     ├── texture_tool/
-    │   ├── operations.py          Grayscale, histogram equalization, convolution, Gaussian, high-pass filter, Sobel
+    │   ├── operations.py          Grayscale, histogram equalization, Gaussian, high-pass filter, Sobel
     │   ├── maps.py                Height map, normal map, ambient occlusion
-    │   ├── preview.py             Lambert lighting computations and the pygame preview window
+    │   ├── preview.py             Lambert lighting computations
     │   ├── gui.py                 Tabbed desktop interface (tkinter)
     │   ├── i18n.py                Interface texts (English and Turkish)
     │   └── __main__.py            Command-line interface
