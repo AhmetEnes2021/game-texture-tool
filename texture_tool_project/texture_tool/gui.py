@@ -6,7 +6,7 @@ Optional:  python -m texture_tool.gui --lang en   (or tr; default: system langua
 The interface is written with tkinter (it ships with Python, no extra
 dependency). NO image processing is done here: all computation is done by the
 same functions in maps.py / operations.py / preview.py, the interface only
-shows the results. Long jobs (generating maps, tests) run in a
+shows the results. Long jobs (generating maps) run in a
 background thread so the window does not freeze; results are handed to the
 main loop through a queue.
 
@@ -18,8 +18,6 @@ tabs are rebuilt and the current image, results and settings are kept.
 import argparse
 import os
 import queue
-import re
-import subprocess
 import sys
 import threading
 import time
@@ -43,7 +41,6 @@ MAP_SIZE = 330             # side of the images in the Maps tab
 MARGIN = 12
 PREVIEW_TAB = 2            # index of the Light Preview tab
 STEPS_TAB = 1              # index of the Pipeline Steps tab
-TEST_SUMMARY = re.compile(r"(\d+)/(\d+) tests passed")
 
 
 # --------------------------------------------------------------------------
@@ -140,7 +137,6 @@ class App:
         self.mouse = (0, 0)
         self.draw_pending = False
         self.busy = set()            # names of the background jobs that are running
-        self.test_lines = []         # output of the last test run
         self.notebook = None
 
         style = ttk.Style()
@@ -168,11 +164,10 @@ class App:
         # We remember which message each one shows, so it can be shown again
         # in the other language after a language change.
         self.texts = {name: tk.StringVar() for name in
-                      ("status", "input", "time", "tests", "tiling")}
+                      ("status", "input", "time", "tiling")}
         self.messages = {name: (None, {}) for name in self.texts}
         self.set_text("status", "status_ready")
         self.set_text("input", "no_image")
-        self.set_text("tests", "tests_intro")
 
         top = ttk.Frame(root)
         top.pack(fill="x", padx=6, pady=(6, 0))
@@ -246,7 +241,6 @@ class App:
         self._steps_tab()
         self._preview_tab()
         self._tiling_tab()
-        self._tests_tab()
         self._unity_tab()
         self.notebook.select(selected)
 
@@ -258,16 +252,13 @@ class App:
             self._show_result()
         else:
             self.draw_preview()
-        for line in self.test_lines:
-            self._insert_test_line(line)
         self._update_buttons()
         if "generate" in self.busy:
             self.busy_label.lift()                  # the new tabs must not cover it
 
     def _update_buttons(self):
         """A button is disabled while its own job is running."""
-        for button, job in ((self.generate_button, "generate"), (self.test_button, "tests")):
-            button.configure(state="disabled" if job in self.busy else "normal")
+        self.generate_button.configure(state="disabled" if "generate" in self.busy else "normal")
 
     # ----------------------------------------------------------- background jobs
 
@@ -289,9 +280,8 @@ class App:
         try:
             while True:
                 job, function, value = self.queue.get_nowait()
-                if job is not None:                  # None = partial result, job still running
-                    self.busy.discard(job)
-                    self._update_buttons()
+                self.busy.discard(job)
+                self._update_buttons()
                 function(value)
         except queue.Empty:
             pass
@@ -317,15 +307,6 @@ class App:
         tab = ttk.Frame(self.notebook, padding=padding)
         self.notebook.add(tab, text=f"  {self.t(key)}  ")
         return tab
-
-    def _job_header(self, tab, key, command, text_name):
-        """Top row of a tab that runs a background job: a big button and its status text."""
-        top = ttk.Frame(tab)
-        top.pack(fill="x")
-        button = ttk.Button(top, text=self.t(key), style="Big.TButton", command=command)
-        button.pack(side="left")
-        ttk.Label(top, textvariable=self.texts[text_name], wraplength=1000).pack(side="left", padx=12)
-        return button
 
     # ==================================================================== 1. Maps
 
@@ -676,62 +657,7 @@ class App:
         mode_key = "tile_on" if r["p"]["tile"] else "tile_off"
         self.set_text("tiling", "tiling_info", n=n, mode=lambda: self.t(mode_key))
 
-    # =================================================================== 5. Tests
-
-    def _tests_tab(self):
-        tab = self._add_tab("tab_tests")
-        self.test_button = self._job_header(tab, "run_tests", self.run_tests, "tests")
-        frame = ttk.Frame(tab)
-        frame.pack(fill="both", expand=True, pady=8)
-        self.test_output = tk.Text(frame, font=("Consolas", 10), wrap="none")
-        bar = ttk.Scrollbar(frame, command=self.test_output.yview)
-        self.test_output.configure(yscrollcommand=bar.set)
-        self.test_output.pack(side="left", fill="both", expand=True)
-        bar.pack(side="right", fill="y")
-        self.test_output.tag_configure("pass", foreground="#1a7f37")
-        self.test_output.tag_configure("fail", foreground="#c0392b", font=("Consolas", 10, "bold"))
-        self.test_output.tag_configure("summary", font=("Consolas", 11, "bold"))
-
-    def run_tests(self):
-        """Run test_operations.py in a separate Python process (exactly the same
-        as running it on the command line) and copy its output to the window
-        line by line."""
-        self.test_lines = []
-        self.test_output.delete("1.0", "end")
-        self.set_text("tests", "tests_running")
-        environment = dict(os.environ, PYTHONIOENCODING="utf-8")
-
-        def run():
-            process = subprocess.Popen(
-                [sys.executable, "-u", os.path.join(PROJECT_FOLDER, "test_operations.py")],
-                cwd=PROJECT_FOLDER, env=environment, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            for line in process.stdout:
-                self.queue.put((None, self._test_line, line))
-            return process.wait()
-        self.in_background("tests", run, self._tests_done)
-
-    def _test_line(self, line):
-        self.test_lines.append(line)
-        self._insert_test_line(line)
-
-    def _insert_test_line(self, line):
-        tag = ("pass" if line.startswith("PASS") else "fail" if line.startswith("FAIL")
-               else "summary" if TEST_SUMMARY.search(line) else None)
-        self.test_output.insert("end", line, tag)
-        self.test_output.see("end")
-
-    def _tests_done(self, exit_code):
-        summary = TEST_SUMMARY.search("".join(self.test_lines[-3:]))
-        if summary is None:
-            self.set_text("tests", "tests_no_summary", code=exit_code)
-            return
-        passed, total = summary.groups()
-        self.set_text("tests", "tests_all_passed" if exit_code == 0 else "tests_some_failed",
-                      passed=passed, total=total)
-
-    # ========================================================== 6. Using in Unity
+    # ========================================================== 5. Using in Unity
 
     def _unity_tab(self):
         tab = self._add_tab("tab_unity")

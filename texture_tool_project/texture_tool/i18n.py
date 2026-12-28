@@ -25,8 +25,7 @@ STRINGS = {
         "tab_steps": "2. Pipeline Steps",
         "tab_preview": "3. Light Preview",
         "tab_tiling": "4. Tiling Check",
-        "tab_tests": "5. Tests",
-        "tab_unity": "6. Using in Unity",
+        "tab_unity": "5. Using in Unity",
 
         # 1. Maps
         "input_image": "Input image",
@@ -157,16 +156,7 @@ STRINGS = {
         "tile_on": "ON (wrap)",
         "tile_off": "OFF (reflect)",
 
-        # 5. Tests
-        "run_tests": "Run the tests",
-        "tests_intro": "test_operations.py: grayscale, convolution (against a double-loop reference), "
-                       "Gaussian, Sobel, normal map, tile, histogram, AO, preview computations and speed.",
-        "tests_running": "Tests are running…",
-        "tests_all_passed": "All tests passed ({passed}/{total}).",
-        "tests_some_failed": "Some tests failed ({passed}/{total} passed).",
-        "tests_no_summary": "The test run ended without a summary (exit code {code}).",
-
-        # 6. Using in Unity
+        # 5. Using in Unity
         "unity_sections": [
             ("Importing into Unity", [
                 "1. Normal map (_normal.png): in the Inspector set Texture Type = Normal map, Apply.",
@@ -206,8 +196,7 @@ STRINGS = {
         "tab_steps": "2. İşlem Adımları",
         "tab_preview": "3. Işık Önizleme",
         "tab_tiling": "4. Döşeme Kontrolü",
-        "tab_tests": "5. Testler",
-        "tab_unity": "6. Unity'de Kullanım",
+        "tab_unity": "5. Unity'de Kullanım",
 
         # 1. Haritalar
         "input_image": "Girdi görseli",
@@ -336,16 +325,7 @@ STRINGS = {
         "tile_on": "AÇIK (wrap)",
         "tile_off": "KAPALI (reflect)",
 
-        # 5. Testler
-        "run_tests": "Testleri çalıştır",
-        "tests_intro": "test_operations.py: gri tonlama, konvolüsyon (çift döngülü referansla), "
-                       "Gaussian, Sobel, normal map, tile, histogram, AO, önizleme hesapları ve hız.",
-        "tests_running": "Testler çalışıyor…",
-        "tests_all_passed": "Tüm testler geçti ({passed}/{total}).",
-        "tests_some_failed": "Başarısız test var ({passed}/{total} geçti).",
-        "tests_no_summary": "Test çalışması özet vermeden bitti (çıkış kodu {code}).",
-
-        # 6. Unity'de kullanım
+        # 5. Unity'de kullanım
         "unity_sections": [
             ("Unity'ye aktarma", [
                 "1. Normal map (_normal.png): Inspector'da Texture Type = Normal map, Apply.",

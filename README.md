@@ -22,7 +22,7 @@ Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi gör
 - [Elle kurulum](#elle-kurulum)
 - [Arayüzle kullanım](#arayüzle-kullanım)
 - [Komut satırıyla kullanım](#komut-satırıyla-kullanım)
-- [Testler ve doğrulama](#testler-ve-doğrulama)
+- [Doğrulama](#doğrulama)
 - [Nasıl çalışır](#nasıl-çalışır)
 - [Kullanılanlar ve nedenleri](#kullanılanlar-ve-nedenleri)
 - [Proje yapısı](#proje-yapısı)
@@ -35,11 +35,11 @@ Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi gör
 - **Normal map:** height map üzerinde Sobel ile hesaplanır; OpenGL tarzı (Unity, Godot) ya da DirectX tarzı (Unreal) çıktı verir.
 - **Ambient occlusion:** height map'ten türetilen basit bir ortam gölgesi haritası.
 - **Döşenebilir (tile) mod:** doku yan yana dizildiğinde ek yeri oluşmaz.
-- **Sekmeli masaüstü arayüzü:** harita üretme, her işlem adımının görseli, ışık önizlemesi, döşeme kontrolü ve testler tek pencerede.
+- **Sekmeli masaüstü arayüzü:** harita üretme, her işlem adımının görseli, ışık önizlemesi, döşeme kontrolü tek pencerede.
 - **Türkçe / İngilizce arayüz:** arayüz dili pencerenin sağ üstündeki kutudan, program çalışırken değiştirilebilir.
 - **Işık önizlemesi:** fareyle ışığı gezdirerek normal map'in doku üzerindeki etkisini gösterir; sade doku ile haritalı halini yan yana karşılaştırır.
 - **Komut satırı aracı:** tek komutla harita üretir, betiklerde kullanılabilir.
-- **Testler ve doğrulama:** OpenCV tabanlı işlemlerin doğruluğu hem testlerle hem elle yazılmış NumPy karşılaştırmasıyla gösterilir.
+- **Doğrulama:** OpenCV tabanlı işlemlerin doğruluğu elle yazılmış NumPy karşılaştırmasıyla gösterilir.
 
 ## Hızlı başlangıç (Windows)
 
@@ -53,12 +53,11 @@ Komut yazmadan kurmak ve çalıştırmak için depo kökündeki `.bat` dosyalar�
 |---|---|
 | `install.bat` | Projeye özel bir sanal ortam (`texture_tool_project\.venv`) oluşturur ve `requirements.txt` içindeki paketleri (numpy, pillow, opencv-python) oraya kurar. Sistemdeki Python paketlerine dokunmaz. İnternet bağlantısı gerekir. Yeniden çalıştırmak zararsızdır. |
 | `run.bat` | Sekmeli arayüzü açar. Arayüz kapanana kadar siyah komut penceresi açık kalır; hata olursa mesajı orada görünür. |
-| `test.bat` | Testleri çalıştırıp sonuçları gösterir. |
 | `uninstall.bat` | `install.bat`'ın kurduklarını geri alır: sanal ortamı ve Python önbellek klasörlerini (`__pycache__`) siler. Silmeden önce onay ister. Proje dosyalarına, örneklere, ürettiğiniz haritalara ve sistemdeki Python'a dokunmaz. |
 
 `.bat` dosyalarının ekrana yazdığı mesajlar İngilizcedir. `uninstall.bat` bir evet/hayır sorusu sorar: evet için **Y**, hayır için **N** tuşuna basın.
 
-`run.bat` ve `test.bat` sanal ortam varsa onu kullanır. Sanal ortam yoksa sistemdeki Python'u dener; gerekli paketler orada da yoksa önce `install.bat` dosyasını çalıştırmanızı söyler.
+`run.bat` sanal ortam varsa onu kullanır. Sanal ortam yoksa sistemdeki Python'u dener; gerekli paketler orada da yoksa önce `install.bat` dosyasını çalıştırmanızı söyler.
 
 **Neden sanal ortam?** Paketler yalnızca bu proje için, proje klasörünün içine kurulur. Böylece bilgisayardaki başka projelerin paket sürümleri değişmez, yönetici izni gerekmez ve kurulum `uninstall.bat` ile iz bırakmadan geri alınır.
 
@@ -108,13 +107,13 @@ python -m texture_tool.gui
 
 Pencere açılınca örnek taş dokusu kendiliğinden yüklenir ve işlenir. Kendi görselinizi kullanmak için "Görsel seç…" düğmesine basın, parametreleri ayarlayıp "Haritaları üret" deyin, sonra "Klasöre kaydet…" ile çıktıları yazdırın.
 
-**Arayüz dili.** Arayüz Türkçe ve İngilizce kullanılabilir. Dil, pencerenin sağ üst köşesindeki **Dil / Language** kutusundan seçilir; değişiklik hemen uygulanır ve yüklü görsel, üretilen haritalar, parametreler ve test sonuçları korunur. Açılışta sistem dili Türkçe ise Türkçe, değilse İngilizce seçilir. Dili komutla belirlemek için:
+**Arayüz dili.** Arayüz Türkçe ve İngilizce kullanılabilir. Dil, pencerenin sağ üst köşesindeki **Dil / Language** kutusundan seçilir; değişiklik hemen uygulanır ve yüklü görsel, üretilen haritalar, parametreler korunur. Açılışta sistem dili Türkçe ise Türkçe, değilse İngilizce seçilir. Dili komutla belirlemek için:
 
 ```bash
 python -m texture_tool.gui --lang tr    # ya da: --lang en
 ```
 
-Arayüz metinlerinin iki dildeki karşılıkları `texture_tool/i18n.py` dosyasında tutulur. Testlerin çıktısı gibi komut satırından gelen metinler her iki dilde de İngilizce görünür.
+Arayüz metinlerinin iki dildeki karşılıkları `texture_tool/i18n.py` dosyasında tutulur.
 
 Aşağıdaki ekran görüntüleri İngilizce arayüzden alınmıştır; tabloda sekmelerin Türkçe adları kullanılır.
 
@@ -126,8 +125,7 @@ Aşağıdaki ekran görüntüleri İngilizce arayüzden alınmıştır; tabloda 
 | 2. İşlem Adımları | Her ara adımın görseli ve neden yapıldığı: gri tonlama, aydınlatma temizleme, eşitleme öncesi ve sonrası histogram, ölçekler, Sobel gx/gy, normal, AO |
 | 3. Işık Önizleme | Fareyle ışığı gezdirme; 1–4 modları, 4 = sade doku ile haritalı hali yan yana |
 | 4. Döşeme Kontrolü | Seçilen haritayı 2x2, 3x3 ya da 4x4 döşeyerek ek yeri kontrolü |
-| 5. Testler | `test_operations.py` çalıştırılır, sonuçlar renkli gösterilir |
-| 6. Unity'de Kullanım | Unity'ye aktarma adımları, normal map yönü, sınırlılıklar |
+| 5. Unity'de Kullanım | Unity'ye aktarma adımları, normal map yönü, sınırlılıklar |
 
 **Işık Önizleme sekmesi.** Fareyi görselin üstünde gezdirdikçe ışık fare yönünden gelir. Karşılaştırma modunda solda haritasız sade doku, sağda normal map ile aydınlatılmış ve height map'ten türetilen AO eklenmiş hali aynı ışık altında görünür:
 
@@ -184,29 +182,7 @@ python -m texture_tool -h
 python -m examples.generate_sample_texture
 ```
 
-## Testler ve doğrulama
-
-Windows'ta `test.bat` testleri çalıştırır. OpenCV ile doğrulama komutla ayrıca çalıştırılır.
-
-### Testler
-
-```bash
-python test_operations.py
-```
-
-Sonunda `23/23 tests passed.` yazmalıdır. pytest kuruluysa `python -m pytest test_operations.py` de çalışır. Testler kamera ya da gerçek fotoğraf gerektirmez. Kontrol ettikleri:
-
-- Gri tonlama ağırlıkları (saf kırmızı, yeşil, mavi)
-- Doğrulamada kullanılan elle yazılmış konvolüsyonun, piksel piksel gezen çift döngülü basit bir referansla aynı sonucu vermesi
-- Gaussian çekirdeğinin toplamının 1 ve simetrik olması; `cv2.GaussianBlur` sonucunun tam 2D çekirdekle aynı olması
-- Geniş bulanıklaştırmanın, normal ve tile modunda elle yazılmış konvolüsyonla aynı sonucu vermesi
-- Sobel'in dikey ve yatay kenarlarda beklenen gradyanı vermesi
-- Düz yüzeyde normal map'in her yerde (128, 128, 255) olması; eğimli yüzeyde doğru yöne eğilmesi; `--flip-y` davranışı
-- Tile modunda kenarların sürekli olması
-- Histogram eşitlemenin değerleri 0–255'e yayması
-- Aydınlatma temizlemenin ışık gradyanını silmesi, AO'nun çukurları karartması
-- Önizlemedeki Lambert aydınlatması ve karşılaştırma hesabı
-- 1024x1024 bir görselin kabul edilebilir sürede işlenmesi
+## Doğrulama
 
 ### OpenCV ile doğrulama
 
@@ -263,7 +239,7 @@ Araç, "açık renk yüksek, koyu renk çukurdur" varsayımıyla fotoğrafın pa
 
 **Sobel'in yönü.** OpenCV'de y ekseni aşağı doğru pozitiftir. OpenGL tarzı normal map'ler yukarıyı pozitif aldığı için `gy`'nin işareti çevrilir: `gx = sağ − sol`, `gy = üst − alt`.
 
-**Tile modu.** OpenCV filtreleri `BORDER_WRAP` dolgusunu desteklemediği için dolgu önce `copyMakeBorder` ile eklenir, filtreden sonra kesilir. Kenar dolgusu `wrap` olduğunda sağdan taşan çekirdek soldaki piksellere bakar. Doku bir halka gibi işlendiği için yan yana dizildiğinde ek yeri oluşmaz. Testler bunu "önce kaydırıp işlemek = işleyip kaydırmak" eşitliğiyle doğrular.
+**Tile modu.** OpenCV filtreleri `BORDER_WRAP` dolgusunu desteklemediği için dolgu önce `copyMakeBorder` ile eklenir, filtreden sonra kesilir. Kenar dolgusu `wrap` olduğunda sağdan taşan çekirdek soldaki piksellere bakar. Doku bir halka gibi işlendiği için yan yana dizildiğinde ek yeri oluşmaz.
 
 Koddaki her fonksiyonun başında ne yaptığını ve nedenini anlatan kısa bir açıklama (İngilizce) vardır.
 
@@ -276,13 +252,13 @@ Koddaki her fonksiyonun başında ne yaptığını ve nedenini anlatan kısa bir
 | **Pillow** | Görsel dosyalarını okuma ve yazma; arayüzde görselleri pencereye aktarma | PNG/JPG açıp kaydetmek için; `cv2.imread` Windows'ta Türkçe karakterli yolları açamayabildiğinden dosya işleri Pillow'da kaldı |
 | **tkinter** (Python ile gelir) | Sekmeli masaüstü arayüzü | Ek kurulum gerektirmez; sekme, tablo ve dosya seçme pencereleri hazır gelir |
 | **argparse** (Python ile gelir) | Komut satırı parametreleri | Ek kurulum gerektirmez, `-h` yardımını kendisi üretir |
-| **threading, queue** (Python ile gelir) | Arayüzde uzun işleri arka planda çalıştırma | Harita üretirken ya da test çalışırken pencere donmasın diye |
+| **threading, queue** (Python ile gelir) | Arayüzde uzun işleri arka planda çalıştırma | Harita üretirken pencere donmasın diye |
 | **OpenCV** | Gri tonlama, histogram eşitleme, Gaussian, Sobel, yeniden boyutlandırma | Hızlı ve yaygın kullanılan, denenmiş görüntü işleme fonksiyonları sunar |
-| **Windows .bat dosyaları** | Kurulum, çalıştırma, test ve kaldırma | Komut satırı bilmeyen biri projeyi çift tıklayarak kurup çalıştırabilsin diye |
+| **Windows .bat dosyaları** | Kurulum, çalıştırma ve kaldırma | Komut satırı bilmeyen biri projeyi çift tıklayarak kurup çalıştırabilsin diye |
 
 **Tasarım tercihleri:**
 
-- **Küçük ve saf fonksiyonlar:** Her fonksiyon bir dizi alır, yeni bir dizi döndürür; sınıf hiyerarşisi yoktur. Böylece her adım tek başına test edilebilir ve anlatılabilir.
+- **Küçük ve saf fonksiyonlar:** Her fonksiyon bir dizi alır, yeni bir dizi döndürür; sınıf hiyerarşisi yoktur. Böylece her adım tek başına denenebilir ve anlatılabilir.
 - **Tek hesap kodu:** Komut satırı ve arayüz aynı fonksiyonları çağırır; arayüz yalnızca sonuçları gösterir.
 - **Y ekseni yukarı:** Sobel'de gy "üst − alt" olarak hesaplanır, çünkü Unity ve Godot'un beklediği OpenGL tarzı normal map'lerde yeşil kanal yukarıyı gösterir.
 - **Kenar dolgusu:** Normalde `reflect`, tile modunda `wrap`.
@@ -295,12 +271,10 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: sanal ortamı kurar, paketleri yükler
 ├── run.bat                        Windows: arayüzü açar
-├── test.bat                       Windows: testleri çalıştırır
 ├── uninstall.bat                  Windows: sanal ortamı ve önbelleği siler
 ├── docs/                          README'deki arayüz ekran görüntüleri
 └── texture_tool_project/
     ├── requirements.txt           numpy, pillow, opencv-python
-    ├── test_operations.py         Testler
     ├── verify_opencv.py           Elle yazılmış NumPy algoritmaları ve OpenCV ile karşılaştırması
     ├── texture_tool/
     │   ├── operations.py          Gri tonlama, histogram eşitleme, Gaussian, yüksek geçiren filtre, Sobel
@@ -355,7 +329,7 @@ Image processing steps such as grayscale conversion, histogram equalization, Gau
 - [Manual installation](#manual-installation)
 - [Using the interface](#using-the-interface)
 - [Using the command line](#using-the-command-line)
-- [Tests and verification](#tests-and-verification)
+- [Verification](#verification)
 - [How it works](#how-it-works)
 - [What was used and why](#what-was-used-and-why)
 - [Project structure](#project-structure)
@@ -368,11 +342,11 @@ Image processing steps such as grayscale conversion, histogram equalization, Gau
 - **Normal map:** computed from the height map with Sobel; OpenGL style (Unity, Godot) or DirectX style (Unreal) output.
 - **Ambient occlusion:** a simple occlusion map derived from the height map.
 - **Tileable mode:** no visible seam when the texture is repeated side by side.
-- **Tabbed desktop interface:** map generation, an image for every pipeline step, light preview, tiling check and tests in one window.
+- **Tabbed desktop interface:** map generation, an image for every pipeline step, light preview, tiling check in one window.
 - **English / Turkish interface:** the interface language can be changed from the box at the top right of the window while the program is running.
 - **Light preview:** move the mouse to move the light and see what the normal map does to the texture; compares the plain texture with the mapped one side by side.
 - **Command-line tool:** generates the maps with a single command and can be used in scripts.
-- **Tests and verification:** the OpenCV-based operations are checked both by tests and by comparison against hand-written NumPy versions.
+- **Verification:** the OpenCV-based operations are checked by comparison against hand-written NumPy versions.
 
 ## Quick start (Windows)
 
@@ -386,12 +360,11 @@ To install and run without typing commands, double-click the `.bat` files in the
 |---|---|
 | `install.bat` | Creates a virtual environment for this project (`texture_tool_project\.venv`) and installs the packages in `requirements.txt` (numpy, pillow, opencv-python) into it. It does not touch the Python packages installed on the system. Needs an internet connection. Safe to run again. |
 | `run.bat` | Opens the tabbed interface. The black console window stays open until the interface is closed; if something fails, the message appears there. |
-| `test.bat` | Runs the tests and shows the results. |
 | `uninstall.bat` | Undoes what `install.bat` did: deletes the virtual environment and Python's cache folders (`__pycache__`). Asks for confirmation first. It does not touch the project files, the examples, the maps you generated or the system Python. |
 
 The `.bat` files print their messages in English. `uninstall.bat` asks one yes/no question: press **Y** for yes, **N** for no.
 
-`run.bat` and `test.bat` use the virtual environment if it exists. Otherwise they try the system Python; if the required packages are missing there too, they tell you to run `install.bat` first.
+`run.bat` uses the virtual environment if it exists. Otherwise it tries the system Python; if the required packages are missing there too, it tells you to run `install.bat` first.
 
 **Why a virtual environment?** The packages are installed only for this project, inside the project folder. Package versions used by other projects on the computer are not changed, no administrator rights are needed, and `uninstall.bat` removes the installation without leaving anything behind.
 
@@ -441,13 +414,13 @@ python -m texture_tool.gui
 
 When the window opens, the sample stone texture is loaded and processed automatically. To use your own image, press "Choose image…", adjust the parameters, press "Generate maps", then write the outputs with "Save to folder…".
 
-**Interface language.** The interface is available in English and Turkish. The language is chosen from the **Language / Dil** box in the top right corner of the window; the change is applied immediately and the loaded image, the generated maps, the parameters and the test results are kept. At startup Turkish is selected if the system language is Turkish, otherwise English. To set the language from the command line:
+**Interface language.** The interface is available in English and Turkish. The language is chosen from the **Language / Dil** box in the top right corner of the window; the change is applied immediately and the loaded image, the generated maps and the parameters are kept. At startup Turkish is selected if the system language is Turkish, otherwise English. To set the language from the command line:
 
 ```bash
 python -m texture_tool.gui --lang en    # or: --lang tr
 ```
 
-The interface texts of both languages are kept in `texture_tool/i18n.py`. Text that comes from the command line, such as the output of the tests, is shown in English in both languages.
+The interface texts of both languages are kept in `texture_tool/i18n.py`.
 
 ![Pipeline steps tab](docs/gui_pipeline_steps.png)
 
@@ -457,8 +430,7 @@ The interface texts of both languages are kept in `texture_tool/i18n.py`. Text t
 | 2. Pipeline Steps | An image for every intermediate step and why it is done: grayscale, lighting removal, histogram before and after equalization, scales, Sobel gx/gy, normal, AO |
 | 3. Light Preview | Move the light with the mouse; modes 1–4, 4 = plain texture next to the mapped one |
 | 4. Tiling Check | Tiles the selected map 2x2, 3x3 or 4x4 to check for seams |
-| 5. Tests | Runs `test_operations.py` and shows the results in color |
-| 6. Using in Unity | Import steps for Unity, normal map direction, limitations |
+| 5. Using in Unity | Import steps for Unity, normal map direction, limitations |
 
 **Light preview tab.** As you move the mouse over the image, the light comes from the direction of the mouse. In comparison mode the left side shows the plain texture without maps, and the right side shows it lit with the normal map plus the AO derived from the height map, both under the same light:
 
@@ -515,29 +487,7 @@ python -m texture_tool -h
 python -m examples.generate_sample_texture
 ```
 
-## Tests and verification
-
-On Windows, `test.bat` runs the tests. The verification against OpenCV is run separately from the command line.
-
-### Tests
-
-```bash
-python test_operations.py
-```
-
-The last line should read `23/23 tests passed.` If pytest is installed, `python -m pytest test_operations.py` works too. The tests need no camera and no real photo. They check:
-
-- The grayscale weights (pure red, green, blue)
-- That the hand-written convolution used for verification gives the same result as a simple double-loop reference that visits every pixel
-- That the Gaussian kernel sums to 1 and is symmetric; that `cv2.GaussianBlur` matches the full 2D kernel
-- That a wide blur gives the same result as the hand-written convolution, in normal and tile mode
-- That Sobel gives the expected gradient on vertical and horizontal edges
-- That the normal map is (128, 128, 255) everywhere on a flat surface; that it tilts the right way on a slope; the `--flip-y` behavior
-- That edges are continuous in tile mode
-- That histogram equalization spreads the values over 0–255
-- That lighting removal removes a light gradient and that AO darkens pits
-- The Lambert lighting and the comparison computation of the preview
-- That a 1024x1024 image is processed in acceptable time
+## Verification
 
 ### Verification against OpenCV
 
@@ -594,7 +544,7 @@ The tool assumes that "light is high, dark is low", turns the brightness of the 
 
 **Direction of Sobel.** In OpenCV the y axis is positive downward. OpenGL-style normal maps take up as positive, so the sign of `gy` is flipped: `gx = right − left`, `gy = top − bottom`.
 
-**Tile mode.** The OpenCV filters do not support `BORDER_WRAP` padding, so the padding is added with `copyMakeBorder` first and cut off after filtering. With `wrap` padding, a kernel that runs past the right edge looks at the pixels on the left. The texture is processed as a ring, so no seam appears when it is repeated. The tests verify this with the equality "shift then process = process then shift".
+**Tile mode.** The OpenCV filters do not support `BORDER_WRAP` padding, so the padding is added with `copyMakeBorder` first and cut off after filtering. With `wrap` padding, a kernel that runs past the right edge looks at the pixels on the left. The texture is processed as a ring, so no seam appears when it is repeated.
 
 Every function in the code starts with a short comment that says what it does and why.
 
@@ -607,13 +557,13 @@ Every function in the code starts with a short comment that says what it does an
 | **Pillow** | Reading and writing image files; passing images to the interface window | To open and save PNG/JPG; not used in the image processing algorithms |
 | **tkinter** (ships with Python) | The tabbed desktop interface | Needs no extra installation; tabs, tables and file dialogs are built in |
 | **argparse** (ships with Python) | Command-line options | Needs no extra installation and generates the `-h` help itself |
-| **threading, queue** (ship with Python) | Running long work in the background in the interface | So the window does not freeze while maps are generated or tests run |
+| **threading, queue** (ship with Python) | Running long work in the background in the interface | So the window does not freeze while maps are generated |
 | **OpenCV** | Grayscale, histogram equalization, Gaussian, Sobel, resizing | Offers fast, widely used and well-tested image processing functions |
-| **Windows .bat files** | Install, run, test and uninstall | So that someone who does not use the command line can install and run the project by double-clicking |
+| **Windows .bat files** | Install, run and uninstall | So that someone who does not use the command line can install and run the project by double-clicking |
 
 **Design choices:**
 
-- **Small, pure functions:** Each function takes an array and returns a new array; there is no class hierarchy. Each step can be tested and explained on its own.
+- **Small, pure functions:** Each function takes an array and returns a new array; there is no class hierarchy. Each step can be tried and explained on its own.
 - **One implementation of the computations:** The command line and the interface call the same functions; the interface only displays results.
 - **Y axis up:** In Sobel, gy is computed as "top − bottom", because in the OpenGL-style normal maps expected by Unity and Godot the green channel points up.
 - **Edge padding:** `reflect` normally, `wrap` in tile mode.
@@ -626,12 +576,10 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: creates the virtual environment, installs the packages
 ├── run.bat                        Windows: opens the interface
-├── test.bat                       Windows: runs the tests
 ├── uninstall.bat                  Windows: deletes the virtual environment and the cache
 ├── docs/                          Interface screenshots used in this README
 └── texture_tool_project/
     ├── requirements.txt           numpy, pillow, opencv-python
-    ├── test_operations.py         Tests
     ├── verify_opencv.py           Hand-written NumPy algorithms and their comparison with OpenCV
     ├── texture_tool/
     │   ├── operations.py          Grayscale, histogram equalization, Gaussian, high-pass filter, Sobel
