@@ -436,7 +436,7 @@ class App:
             gx, gy = sobel(h, p["tile"])
             # The preview always interprets the normal map in the OpenGL style.
             normal_gl = normal_map(h, p["strength"], False, p["tile"]) if p["flip_y"] else normal
-            preview = build_preview_data(rgb, h, normal_gl)
+            preview = build_preview_data(rgb, h, normal_gl, ao)
             return dict(p=p, steps=steps, normal=normal, ao=ao, gx=gx, gy=gy, seconds=seconds,
                         rgb=rgb, preview=preview)
         self.busy_label.place(relx=0.5, rely=0.5, anchor="center")
