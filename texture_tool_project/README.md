@@ -23,7 +23,7 @@ python -m texture_tool examples/stone.png --tile --ao   # komut satırından har
 | `texture_tool/gui.py` | Sekmeli masaüstü arayüzü (tkinter) |
 | `texture_tool/i18n.py` | Arayüz metinleri (İngilizce ve Türkçe) |
 | `texture_tool/__main__.py` | Komut satırı arayüzü |
-| `examples/` | Sentetik taş dokusu, üretici betik ve örnek çıktılar |
+| `examples/` | Sentetik taş dokusu ve örnek çıktılar |
 
 ## English
 
@@ -46,4 +46,4 @@ python -m texture_tool examples/stone.png --tile --ao   # generate maps from the
 | `texture_tool/gui.py` | Tabbed desktop interface (tkinter) |
 | `texture_tool/i18n.py` | Interface texts (English and Turkish) |
 | `texture_tool/__main__.py` | Command-line interface |
-| `examples/` | Synthetic stone texture, generator script and sample outputs |
+| `examples/` | Synthetic stone texture and sample outputs |
