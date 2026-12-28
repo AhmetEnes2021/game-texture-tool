@@ -46,6 +46,26 @@ STRINGS = {
         "opt_invert": "Invert height",
         "opt_flip_y": "Flip Y (DirectX / Unreal)",
         "opt_save_ao": "Also save the AO map",
+        "info_normal_strength": "How steep the slopes look in the normal map. A larger value gives a "
+                                "stronger relief effect, a smaller one a flatter surface.",
+        "info_lighting_sigma": "Size of the light and shadow changes to remove. Brightness changes wider "
+                               "than this count as lighting. Empty = 1/16 of the longer image side. "
+                               "Only used when 'Remove lighting' is on.",
+        "info_scale_sigmas": "Blur widths of the detail levels in the height map. A small value keeps fine "
+                             "roughness, a large one the overall shape.",
+        "info_scale_weights": "How much each detail level counts, in the same order as the sigmas. "
+                              "There must be as many weights as sigmas; only their ratio matters.",
+        "info_ao_sigma": "Size of the surroundings compared with each pixel to find pits. A larger value "
+                         "gives wider, softer shadows.",
+        "info_opt_remove_lighting": "Removes the uneven light of the photo, so that a brightly lit side is "
+                                    "not taken to be higher.",
+        "info_opt_tile": "Processes opposite edges as neighbors, so that no seam is added when the texture "
+                         "is repeated side by side.",
+        "info_opt_invert": "Swaps high and low. Use it when dark areas should be high, for example when "
+                           "the mortar is lighter than the stones.",
+        "info_opt_flip_y": "Flips the green channel of the normal map. On for Unreal (DirectX), off for "
+                           "Unity, Godot and Blender.",
+        "info_opt_save_ao": "When on, 'Save to folder' also writes the ambient occlusion map.",
         "generate": "Generate maps",
         "save_to_folder": "Save to folder…",
         "unity_hint": "For Unity / Godot keep Flip Y off. Details are in the 'Using in Unity' tab.",
@@ -231,6 +251,26 @@ STRINGS = {
         "opt_invert": "Yüksekliği ters çevir",
         "opt_flip_y": "Y ters (DirectX / Unreal)",
         "opt_save_ao": "AO haritasını da kaydet",
+        "info_normal_strength": "Normal map'te eğimlerin ne kadar dik görüneceği. Büyük değer kabartmayı "
+                                "güçlendirir, küçük değer yüzeyi düzleştirir.",
+        "info_lighting_sigma": "Silinecek ışık ve gölge değişimlerinin boyutu. Bundan geniş parlaklık "
+                               "değişimleri aydınlatma sayılır. Boş = uzun kenarın 1/16'sı. Yalnızca "
+                               "'Aydınlatmayı temizle' açıkken kullanılır.",
+        "info_scale_sigmas": "Height map'teki detay seviyelerinin bulanıklık genişlikleri. Küçük değer ince "
+                             "pürüzü, büyük değer genel şekli korur.",
+        "info_scale_weights": "Her detay seviyesinin sonuca katkısı, sigmalarla aynı sırada. Sigma sayısı "
+                              "kadar ağırlık olmalı; yalnızca birbirlerine oranı önemlidir.",
+        "info_ao_sigma": "Çukurları bulmak için her pikselin karşılaştırıldığı çevrenin boyutu. Büyük değer "
+                         "daha geniş ve yumuşak gölgeler verir.",
+        "info_opt_remove_lighting": "Fotoğraftaki eşit olmayan ışığı siler; böylece çok ışık alan taraf "
+                                    "daha yüksek sanılmaz.",
+        "info_opt_tile": "Karşılıklı kenarları komşu gibi işler; doku yan yana tekrarlandığında ek yeri "
+                         "oluşturmaz.",
+        "info_opt_invert": "Yüksek ve alçağı yer değiştirir. Koyu yerlerin yüksek olması gerektiğinde "
+                           "kullanın, örneğin harç taşlardan açık renkliyse.",
+        "info_opt_flip_y": "Normal map'in yeşil kanalını ters çevirir. Unreal (DirectX) için açık; Unity, "
+                           "Godot ve Blender için kapalı.",
+        "info_opt_save_ao": "Açıkken 'Klasöre kaydet' ambient occlusion haritasını da yazar.",
         "generate": "Haritaları üret",
         "save_to_folder": "Klasöre kaydet…",
         "unity_hint": "Unity / Godot için Y ters kapalı kalmalı. Ayrıntılar 'Unity'de Kullanım' sekmesinde.",
