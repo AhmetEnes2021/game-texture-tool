@@ -4,7 +4,7 @@ texture while the light is moved with the mouse (drawn by gui.py)."""
 import cv2
 import numpy as np
 
-from .maps import ambient_occlusion, to_uint8_gray
+from .maps import to_uint8_gray
 
 MAIN_SIZE = 512        # longest side of the main area (pixels)
 LIGHT_Z = 0.6          # fixed height of the light (z > 0: the light is above the surface)
@@ -58,7 +58,7 @@ def compare(data, light):
             no height or normal map. When the light moves, the whole texture
             brightens or darkens equally; there is no sense of relief.
     mapped: Lambert lighting with the normals from the normal map, plus the
-            ambient occlusion (AO) derived from the height map to darken pits.
+            ambient occlusion (AO) map to darken pits.
     """
     plain = shade(data["color"], data["flat_normals"], light)
     ao_factor = 1.0 - AO_STRENGTH * (1.0 - data["ao"])
@@ -66,9 +66,9 @@ def compare(data, light):
     return plain, mapped
 
 
-def build_preview_data(rgb, height, normal_rgb):
+def build_preview_data(rgb, height, normal_rgb, ao):
     """Prepare once the arrays that are reused in every preview frame
-    (texture, normals and height scaled down to display size)."""
+    (texture, normals, height and AO scaled down to display size)."""
     h, w = height.shape
     scale = MAIN_SIZE / max(h, w)
     dh, dw = max(1, round(h * scale)), max(1, round(w * scale))
@@ -84,7 +84,7 @@ def build_preview_data(rgb, height, normal_rgb):
         "color": resize_nearest(rgb[..., :3], dh, dw).astype(np.float64) / 255.0,
         "normals": decode_normal_map(resize_nearest(normal_rgb, dh, dw)),
         "flat_normals": flat_normals,
-        "ao": resize_nearest(ambient_occlusion(height), dh, dw),
+        "ao": resize_nearest(ao, dh, dw),
         "normal_rgb": normal_rgb,
         "height_rgb": height_rgb,
     }

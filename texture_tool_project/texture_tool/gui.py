@@ -92,6 +92,32 @@ def scrollable_frame(parent):
     return outer, inner, canvas
 
 
+class Tooltip:
+    """Show a small explanation box while the mouse is over a widget."""
+
+    def __init__(self, widget, text):
+        self.widget, self.text, self.window = widget, text, None
+        widget.bind("<Enter>", self.show)
+        widget.bind("<Leave>", self.hide)
+        widget.bind("<Destroy>", self.hide)          # tabs are rebuilt on a language change
+
+    def show(self, _event=None):
+        self.hide()
+        self.window = tk.Toplevel(self.widget)
+        self.window.wm_overrideredirect(True)        # no title bar or border
+        self.window.wm_attributes("-topmost", True)
+        x = self.widget.winfo_rootx() + self.widget.winfo_width() + 6
+        y = self.widget.winfo_rooty()
+        self.window.wm_geometry(f"+{x}+{y}")
+        tk.Label(self.window, text=self.text, justify="left", wraplength=360, background="#ffffe1",
+                 relief="solid", borderwidth=1, padx=8, pady=6).pack()
+
+    def hide(self, _event=None):
+        if self.window is not None:
+            self.window.destroy()
+            self.window = None
+
+
 # --------------------------------------------------------------------------
 # Application
 # --------------------------------------------------------------------------
@@ -339,6 +365,7 @@ class App:
         for i, (key, box) in enumerate(rows):
             ttk.Label(p, text=self.t(key)).grid(row=i, column=0, sticky="w", pady=3)
             box.grid(row=i, column=1, sticky="w", padx=6)
+            self._info_icon(p, i, key)
         options = [
             (self.remove_lighting, "opt_remove_lighting"),
             (self.tile, "opt_tile"),
@@ -349,6 +376,7 @@ class App:
         for j, (variable, key) in enumerate(options, start=len(rows)):
             ttk.Checkbutton(p, text=self.t(key), variable=variable).grid(
                 row=j, column=0, columnspan=2, sticky="w", pady=1)
+            self._info_icon(p, j, key)
 
         self.generate_button = ttk.Button(left, text=self.t("generate"), style="Big.TButton",
                                           command=self.generate)
@@ -369,6 +397,13 @@ class App:
             label = ttk.Label(box, text="—", width=40, anchor="center")
             label.pack()
             self.map_labels[name] = label
+
+    def _info_icon(self, parent, row, key):
+        """Info symbol at the end of a parameter row; its text is "info_<key>"."""
+        icon = ttk.Label(parent, text="ⓘ", foreground="#3b6ea5", cursor="question_arrow",
+                         font=("Segoe UI", 11))
+        icon.grid(row=row, column=2, sticky="e", padx=(4, 0))
+        Tooltip(icon, self.t("info_" + key))
 
     def choose_image(self):
         path = filedialog.askopenfilename(
@@ -436,7 +471,7 @@ class App:
             gx, gy = sobel(h, p["tile"])
             # The preview always interprets the normal map in the OpenGL style.
             normal_gl = normal_map(h, p["strength"], False, p["tile"]) if p["flip_y"] else normal
-            preview = build_preview_data(rgb, h, normal_gl)
+            preview = build_preview_data(rgb, h, normal_gl, ao)
             return dict(p=p, steps=steps, normal=normal, ao=ao, gx=gx, gy=gy, seconds=seconds,
                         rgb=rgb, preview=preview)
         self.busy_label.place(relx=0.5, rely=0.5, anchor="center")

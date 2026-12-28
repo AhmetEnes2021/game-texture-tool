@@ -256,7 +256,8 @@ def test_compare_plain_is_flat_and_mapped_has_relief():
     y, x = np.mgrid[0:64, 0:64]
     bump = np.exp(-((x - 32) ** 2 + (y - 32) ** 2) / (2 * 8.0 ** 2))
     rgb = np.full((64, 64, 3), 150, dtype=np.uint8)
-    data = build_preview_data(rgb, bump, normal_map(bump, strength=4.0))
+    data = build_preview_data(rgb, bump, normal_map(bump, strength=4.0),
+                              ambient_occlusion(bump))
     light = light_direction(100, 0, 0, 0, 100)        # light from the right (+x)
     plain, mapped = compare(data, light)
     assert np.allclose(plain, plain[0, 0])            # plain: completely flat
