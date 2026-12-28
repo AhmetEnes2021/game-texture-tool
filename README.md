@@ -12,7 +12,7 @@
 
 Dijital Görüntü Çözümleme dersi final projesi. Taş, tuğla, ahşap gibi bir materyal fotoğrafından **height map**, **normal map** ve isteğe bağlı **ambient occlusion (AO)** haritası üreten bir Python aracıdır. Çıktılar Unity, Godot ve Unreal gibi oyun motorlarında doğrudan kullanılabilir.
 
-Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi görüntü işleme adımları **OpenCV** ile yapılır. Aynı algoritmaların **NumPy ile elle yazılmış** halleri `verify_opencv.py` içindedir ve sonuçları doğrulamak için kullanılır.
+Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi görüntü işleme adımları **OpenCV** ile yapılır.
 
 ## İçindekiler
 
@@ -22,7 +22,6 @@ Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi gör
 - [Elle kurulum](#elle-kurulum)
 - [Arayüzle kullanım](#arayüzle-kullanım)
 - [Komut satırıyla kullanım](#komut-satırıyla-kullanım)
-- [Doğrulama](#doğrulama)
 - [Nasıl çalışır](#nasıl-çalışır)
 - [Kullanılanlar ve nedenleri](#kullanılanlar-ve-nedenleri)
 - [Proje yapısı](#proje-yapısı)
@@ -39,7 +38,6 @@ Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi gör
 - **Türkçe / İngilizce arayüz:** arayüz dili pencerenin sağ üstündeki kutudan, program çalışırken değiştirilebilir.
 - **Işık önizlemesi:** fareyle ışığı gezdirerek normal map'in doku üzerindeki etkisini gösterir; sade doku ile haritalı halini yan yana karşılaştırır.
 - **Komut satırı aracı:** tek komutla harita üretir, betiklerde kullanılabilir.
-- **Doğrulama:** OpenCV tabanlı işlemlerin doğruluğu elle yazılmış NumPy karşılaştırmasıyla gösterilir.
 
 ## Hızlı başlangıç (Windows)
 
@@ -182,43 +180,6 @@ python -m texture_tool -h
 python -m examples.generate_sample_texture
 ```
 
-## Doğrulama
-
-### OpenCV ile doğrulama
-
-```bash
-python verify_opencv.py
-```
-
-"Bu doğru çalışıyor mu?" sorusunu bağımsız bir uygulamayla cevaplamak için aracın kullandığı OpenCV işlemleri, aynı algoritmaların bu dosyada NumPy ile elle yazılmış halleriyle aynı girdide karşılaştırılır. Elle yazılan kod aracın kendisinde kullanılmaz.
-
-OpenCV 5.1.0 ile alınan sonuçlar (256x256 rastgele görsel):
-
-| İşlem | OpenCV fonksiyonu | En büyük fark |
-|---|---|---|
-| Gri tonlama | `cvtColor(RGB2GRAY)` | 2.7e-05 |
-| Konvolüsyon | `filter2D` | 0 |
-| Gaussian (σ = 1, 4, 12; reflect ve wrap) | `GaussianBlur` | 2e-13 |
-| Sobel (reflect ve wrap) | `Sobel(ksize=3)` | 2e-13 |
-| Histogram eşitleme | `equalizeHist` | 0.49 gri seviye |
-
-1e-13 düzeyindeki farklar kayan nokta yuvarlamasıdır. Gri tonlamayı OpenCV float32 hassasiyetinde hesaplar. `equalizeHist` tam gri seviyelere yuvarladığı için yarım seviyeye kadar fark beklenir.
-
-Hız karşılaştırması (aynı makine, en iyi 3 ölçüm; başka bir bilgisayarda süreler farklı çıkar):
-
-| Boyut | İşlem | NumPy (elle) | OpenCV | Oran |
-|---|---|---|---|---|
-| 512×512 | Gaussian σ=4 | 40 ms | 4.0 ms | 9.9x |
-| 512×512 | Gaussian σ=32 | 313 ms | 13 ms (FFT) | 24x |
-| 512×512 | Sobel | 16 ms | 2.2 ms | 7.4x |
-| 512×512 | Histogram eşitleme | 1.9 ms | 0.8 ms | 2.3x |
-| 1024×1024 | Gaussian σ=4 | 162 ms | 16 ms | 10x |
-| 1024×1024 | Gaussian σ=64 | 2497 ms | 50 ms (FFT) | 50x |
-| 1024×1024 | Sobel | 68 ms | 8.9 ms | 7.6x |
-| 1024×1024 | Histogram eşitleme | 7.7 ms | 4.1 ms | 1.9x |
-
-Oran = NumPy süresi / OpenCV süresi. OpenCV C++ ile yazılmış ve SIMD işlemci komutlarıyla optimize edilmiştir.
-
 ## Nasıl çalışır
 
 Araç, "açık renk yüksek, koyu renk çukurdur" varsayımıyla fotoğrafın parlaklığını yüksekliğe çevirir, sonra bu yükseklikten yüzey eğimlerini hesaplar.
@@ -233,7 +194,7 @@ Araç, "açık renk yüksek, koyu renk çukurdur" varsayımıyla fotoğrafın pa
 
 **Işık önizlemesi nasıl hesaplanır?** Her piksel için Lambert aydınlatması uygulanır: `parlaklık = max(0, n · L)`. Burada `n` normal map'ten okunan yüzey normali, `L` fare konumundan hesaplanan ışık yönüdür. Hesap tüm pikseller için tek bir NumPy işlemiyle yapılır.
 
-**Konvolüsyon nedir?** Çekirdek denen küçük bir ağırlık tablosu her pikselin üzerine yerleştirilir; komşular ağırlıklarıyla çarpılıp toplanır. Gaussian ayrılabilir bir çekirdek olduğu için önce satırlara, sonra sütunlara 1D olarak uygulanabilir (k² yerine 2k işlem). `verify_opencv.py` bunu piksel döngüsü olmadan, görselin kaydırılmış kopyalarını toplayarak yapar.
+**Konvolüsyon nedir?** Çekirdek denen küçük bir ağırlık tablosu her pikselin üzerine yerleştirilir; komşular ağırlıklarıyla çarpılıp toplanır. Gaussian ayrılabilir bir çekirdek olduğu için önce satırlara, sonra sütunlara 1D olarak uygulanabilir (k² yerine 2k işlem).
 
 **Geniş bulanıklaştırma neden FFT ile?** `cv2.GaussianBlur`'un süresi çekirdek boyuyla artar. σ ≥ 10 olduğunda araç bunun yerine FFT kullanır: konvolüsyon teoremine göre görüntüde konvolüsyon, frekans uzayında çarpmadır ve süresi çekirdek boyuna neredeyse bağlı değildir. 1024×1024'te σ=64 için süre 370 ms'den 50 ms'ye iner; sonuç aynıdır (fark ~1e-13).
 
@@ -248,7 +209,7 @@ Koddaki her fonksiyonun başında ne yaptığını ve nedenini anlatan kısa bir
 | Ne | Ne için kullanıldı | Neden |
 |---|---|---|
 | **Python 3** | Projenin dili | Dersin dili; NumPy ile dizi işlemleri kısa ve okunaklı yazılır |
-| **NumPy** | Normal vektörleri, AO, aydınlatma ve elle yazılmış doğrulama kodu | Görsel bir sayı dizisidir; NumPy bu diziler üzerinde piksel döngüsü yazmadan, tek seferde işlem yapmayı sağlar |
+| **NumPy** | Normal vektörleri, AO ve aydınlatma | Görsel bir sayı dizisidir; NumPy bu diziler üzerinde piksel döngüsü yazmadan, tek seferde işlem yapmayı sağlar |
 | **Pillow** | Görsel dosyalarını okuma ve yazma; arayüzde görselleri pencereye aktarma | PNG/JPG açıp kaydetmek için; `cv2.imread` Windows'ta Türkçe karakterli yolları açamayabildiğinden dosya işleri Pillow'da kaldı |
 | **tkinter** (Python ile gelir) | Sekmeli masaüstü arayüzü | Ek kurulum gerektirmez; sekme, tablo ve dosya seçme pencereleri hazır gelir |
 | **argparse** (Python ile gelir) | Komut satırı parametreleri | Ek kurulum gerektirmez, `-h` yardımını kendisi üretir |
@@ -275,7 +236,6 @@ game-texture-tool/
 ├── docs/                          README'deki arayüz ekran görüntüleri
 └── texture_tool_project/
     ├── requirements.txt           numpy, pillow, opencv-python
-    ├── verify_opencv.py           Elle yazılmış NumPy algoritmaları ve OpenCV ile karşılaştırması
     ├── texture_tool/
     │   ├── operations.py          Gri tonlama, histogram eşitleme, Gaussian, yüksek geçiren filtre, Sobel
     │   ├── maps.py                Height map, normal map, ambient occlusion
@@ -319,7 +279,7 @@ Unity ve Godot **OpenGL tarzı** (yeşil = yukarı) normal map bekler; varsayıl
 
 Final project for a Digital Image Analysis course. A Python tool that generates a **height map**, a **normal map** and an optional **ambient occlusion (AO)** map from a photo of a material such as stone, brick or wood. The outputs can be used directly in game engines such as Unity, Godot and Unreal.
 
-Image processing steps such as grayscale conversion, histogram equalization, Gaussian blur and Sobel are done with **OpenCV**. The same algorithms **written by hand with NumPy** are in `verify_opencv.py`, where they are used to verify the results.
+Image processing steps such as grayscale conversion, histogram equalization, Gaussian blur and Sobel are done with **OpenCV**.
 
 ## Contents
 
@@ -329,7 +289,6 @@ Image processing steps such as grayscale conversion, histogram equalization, Gau
 - [Manual installation](#manual-installation)
 - [Using the interface](#using-the-interface)
 - [Using the command line](#using-the-command-line)
-- [Verification](#verification)
 - [How it works](#how-it-works)
 - [What was used and why](#what-was-used-and-why)
 - [Project structure](#project-structure)
@@ -346,7 +305,6 @@ Image processing steps such as grayscale conversion, histogram equalization, Gau
 - **English / Turkish interface:** the interface language can be changed from the box at the top right of the window while the program is running.
 - **Light preview:** move the mouse to move the light and see what the normal map does to the texture; compares the plain texture with the mapped one side by side.
 - **Command-line tool:** generates the maps with a single command and can be used in scripts.
-- **Verification:** the OpenCV-based operations are checked by comparison against hand-written NumPy versions.
 
 ## Quick start (Windows)
 
@@ -487,43 +445,6 @@ python -m texture_tool -h
 python -m examples.generate_sample_texture
 ```
 
-## Verification
-
-### Verification against OpenCV
-
-```bash
-python verify_opencv.py
-```
-
-To answer "does this work correctly?" with an independent implementation, the OpenCV operations used by the tool are compared, on the same input, against the same algorithms written by hand with NumPy in this file. The hand-written code is not used by the tool itself.
-
-Results with OpenCV 5.1.0 (256x256 random image):
-
-| Operation | OpenCV function | Largest difference |
-|---|---|---|
-| Grayscale | `cvtColor(RGB2GRAY)` | 2.7e-05 |
-| Convolution | `filter2D` | 0 |
-| Gaussian (σ = 1, 4, 12; reflect and wrap) | `GaussianBlur` | 2e-13 |
-| Sobel (reflect and wrap) | `Sobel(ksize=3)` | 2e-13 |
-| Histogram equalization | `equalizeHist` | 0.49 gray level |
-
-Differences around 1e-13 are floating-point rounding. OpenCV computes the grayscale conversion in float32 precision. `equalizeHist` rounds to whole gray levels, so a difference of up to half a level is expected.
-
-Speed comparison (same machine, best of 3 runs; times will differ on another computer):
-
-| Size | Operation | NumPy (by hand) | OpenCV | Ratio |
-|---|---|---|---|---|
-| 512×512 | Gaussian σ=4 | 40 ms | 4.0 ms | 9.9x |
-| 512×512 | Gaussian σ=32 | 313 ms | 13 ms (FFT) | 24x |
-| 512×512 | Sobel | 16 ms | 2.2 ms | 7.4x |
-| 512×512 | Histogram equalization | 1.9 ms | 0.8 ms | 2.3x |
-| 1024×1024 | Gaussian σ=4 | 162 ms | 16 ms | 10x |
-| 1024×1024 | Gaussian σ=64 | 2497 ms | 50 ms (FFT) | 50x |
-| 1024×1024 | Sobel | 68 ms | 8.9 ms | 7.6x |
-| 1024×1024 | Histogram equalization | 7.7 ms | 4.1 ms | 1.9x |
-
-Ratio = NumPy time / OpenCV time. OpenCV is written in C++ and optimized with SIMD processor instructions.
-
 ## How it works
 
 The tool assumes that "light is high, dark is low", turns the brightness of the photo into height, and then computes surface slopes from that height.
@@ -538,7 +459,7 @@ The tool assumes that "light is high, dark is low", turns the brightness of the 
 
 **How is the light preview computed?** Lambert lighting is applied to every pixel: `brightness = max(0, n · L)`, where `n` is the surface normal read from the normal map and `L` is the light direction computed from the mouse position. The computation is done for all pixels with a single NumPy operation.
 
-**What is convolution?** A small table of weights, the kernel, is placed on every pixel; the neighbors are multiplied by their weights and added up. Because the Gaussian kernel is separable, it can be applied in 1D to the rows first and then to the columns (2k operations instead of k²). `verify_opencv.py` does this without a pixel loop, by adding shifted copies of the image.
+**What is convolution?** A small table of weights, the kernel, is placed on every pixel; the neighbors are multiplied by their weights and added up. Because the Gaussian kernel is separable, it can be applied in 1D to the rows first and then to the columns (2k operations instead of k²).
 
 **Why is a wide blur done with the FFT?** The time of `cv2.GaussianBlur` grows with the kernel size. For σ ≥ 10 the tool uses the FFT instead: by the convolution theorem, convolution in the image is multiplication in frequency space, and its time hardly depends on the kernel size. At 1024×1024 with σ=64 the time drops from 370 ms to 50 ms; the result is the same (difference ~1e-13).
 
@@ -553,7 +474,7 @@ Every function in the code starts with a short comment that says what it does an
 | What | Used for | Why |
 |---|---|---|
 | **Python 3** | The language of the project | The language of the course; array operations are short and readable with NumPy |
-| **NumPy** | Normal vectors, AO, lighting and the hand-written verification code | An image is an array of numbers; NumPy operates on whole arrays at once without writing pixel loops |
+| **NumPy** | Normal vectors, AO and lighting | An image is an array of numbers; NumPy operates on whole arrays at once without writing pixel loops |
 | **Pillow** | Reading and writing image files; passing images to the interface window | To open and save PNG/JPG; not used in the image processing algorithms |
 | **tkinter** (ships with Python) | The tabbed desktop interface | Needs no extra installation; tabs, tables and file dialogs are built in |
 | **argparse** (ships with Python) | Command-line options | Needs no extra installation and generates the `-h` help itself |
@@ -580,7 +501,6 @@ game-texture-tool/
 ├── docs/                          Interface screenshots used in this README
 └── texture_tool_project/
     ├── requirements.txt           numpy, pillow, opencv-python
-    ├── verify_opencv.py           Hand-written NumPy algorithms and their comparison with OpenCV
     ├── texture_tool/
     │   ├── operations.py          Grayscale, histogram equalization, Gaussian, high-pass filter, Sobel
     │   ├── maps.py                Height map, normal map, ambient occlusion

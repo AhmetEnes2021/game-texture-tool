@@ -13,7 +13,6 @@ pip install -r requirements.txt
 
 python -m texture_tool.gui                              # sekmeli arayüz (Türkçe / İngilizce)
 python -m texture_tool examples/stone.png --tile --ao   # komut satırından harita üretme
-python verify_opencv.py                                 # OpenCV ile elle yazılmış NumPy karşılaştırması
 ```
 
 | Yol | İçerik |
@@ -24,7 +23,6 @@ python verify_opencv.py                                 # OpenCV ile elle yazıl
 | `texture_tool/gui.py` | Sekmeli masaüstü arayüzü (tkinter) |
 | `texture_tool/i18n.py` | Arayüz metinleri (İngilizce ve Türkçe) |
 | `texture_tool/__main__.py` | Komut satırı arayüzü |
-| `verify_opencv.py` | Elle yazılmış NumPy algoritmaları ve OpenCV ile karşılaştırması |
 | `examples/` | Sentetik taş dokusu, üretici betik ve örnek çıktılar |
 
 ## English
@@ -38,7 +36,6 @@ pip install -r requirements.txt
 
 python -m texture_tool.gui                              # tabbed interface (English / Turkish)
 python -m texture_tool examples/stone.png --tile --ao   # generate maps from the command line
-python verify_opencv.py                                 # OpenCV against hand-written NumPy
 ```
 
 | Path | Contents |
@@ -49,5 +46,4 @@ python verify_opencv.py                                 # OpenCV against hand-wr
 | `texture_tool/gui.py` | Tabbed desktop interface (tkinter) |
 | `texture_tool/i18n.py` | Interface texts (English and Turkish) |
 | `texture_tool/__main__.py` | Command-line interface |
-| `verify_opencv.py` | Hand-written NumPy algorithms and their comparison with OpenCV |
 | `examples/` | Synthetic stone texture, generator script and sample outputs |
