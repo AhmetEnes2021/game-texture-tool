@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0texture_tool_project"
 set "PYTHONUTF8=1"
 title Game Texture Tool - Tests
-rem This file runs the tests and the OpenCV comparison.
+rem This file runs the tests.
 
 rem --- Use the virtual environment if it exists, otherwise the system Python
 set "PY=python"
@@ -21,10 +21,5 @@ echo ============================================================
 echo   Tests: test_operations.py
 echo ============================================================
 "%PY%" test_operations.py
-echo.
-echo ============================================================
-echo   Verification against OpenCV: verify_opencv.py
-echo ============================================================
-"%PY%" verify_opencv.py
 echo.
 pause

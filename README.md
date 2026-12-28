@@ -35,7 +35,7 @@ Gri tonlama, histogram eşitleme, Gaussian bulanıklaştırma ve Sobel gibi gör
 - **Normal map:** height map üzerinde Sobel ile hesaplanır; OpenGL tarzı (Unity, Godot) ya da DirectX tarzı (Unreal) çıktı verir.
 - **Ambient occlusion:** height map'ten türetilen basit bir ortam gölgesi haritası.
 - **Döşenebilir (tile) mod:** doku yan yana dizildiğinde ek yeri oluşmaz.
-- **Sekmeli masaüstü arayüzü:** harita üretme, her işlem adımının görseli, ışık önizlemesi, döşeme kontrolü, testler ve doğrulama tek pencerede.
+- **Sekmeli masaüstü arayüzü:** harita üretme, her işlem adımının görseli, ışık önizlemesi, döşeme kontrolü ve testler tek pencerede.
 - **Türkçe / İngilizce arayüz:** arayüz dili pencerenin sağ üstündeki kutudan, program çalışırken değiştirilebilir.
 - **Işık önizlemesi:** fareyle ışığı gezdirerek normal map'in doku üzerindeki etkisini gösterir; sade doku ile haritalı halini yan yana karşılaştırır.
 - **Komut satırı aracı:** tek komutla harita üretir, betiklerde kullanılabilir.
@@ -53,7 +53,7 @@ Komut yazmadan kurmak ve çalıştırmak için depo kökündeki `.bat` dosyalar�
 |---|---|
 | `install.bat` | Projeye özel bir sanal ortam (`texture_tool_project\.venv`) oluşturur ve `requirements.txt` içindeki paketleri (numpy, pillow, opencv-python) oraya kurar. Sistemdeki Python paketlerine dokunmaz. İnternet bağlantısı gerekir. Yeniden çalıştırmak zararsızdır. |
 | `run.bat` | Sekmeli arayüzü açar. Arayüz kapanana kadar siyah komut penceresi açık kalır; hata olursa mesajı orada görünür. |
-| `test.bat` | Testleri ve OpenCV–NumPy karşılaştırmasını çalıştırıp sonuçları gösterir. |
+| `test.bat` | Testleri çalıştırıp sonuçları gösterir. |
 | `uninstall.bat` | `install.bat`'ın kurduklarını geri alır: sanal ortamı ve Python önbellek klasörlerini (`__pycache__`) siler. Silmeden önce onay ister. Proje dosyalarına, örneklere, ürettiğiniz haritalara ve sistemdeki Python'a dokunmaz. |
 
 `.bat` dosyalarının ekrana yazdığı mesajlar İngilizcedir. `uninstall.bat` bir evet/hayır sorusu sorar: evet için **Y**, hayır için **N** tuşuna basın.
@@ -108,7 +108,7 @@ python -m texture_tool.gui
 
 Pencere açılınca örnek taş dokusu kendiliğinden yüklenir ve işlenir. Kendi görselinizi kullanmak için "Görsel seç…" düğmesine basın, parametreleri ayarlayıp "Haritaları üret" deyin, sonra "Klasöre kaydet…" ile çıktıları yazdırın.
 
-**Arayüz dili.** Arayüz Türkçe ve İngilizce kullanılabilir. Dil, pencerenin sağ üst köşesindeki **Dil / Language** kutusundan seçilir; değişiklik hemen uygulanır ve yüklü görsel, üretilen haritalar, parametreler, test ve doğrulama sonuçları korunur. Açılışta sistem dili Türkçe ise Türkçe, değilse İngilizce seçilir. Dili komutla belirlemek için:
+**Arayüz dili.** Arayüz Türkçe ve İngilizce kullanılabilir. Dil, pencerenin sağ üst köşesindeki **Dil / Language** kutusundan seçilir; değişiklik hemen uygulanır ve yüklü görsel, üretilen haritalar, parametreler ve test sonuçları korunur. Açılışta sistem dili Türkçe ise Türkçe, değilse İngilizce seçilir. Dili komutla belirlemek için:
 
 ```bash
 python -m texture_tool.gui --lang tr    # ya da: --lang en
@@ -127,8 +127,7 @@ Aşağıdaki ekran görüntüleri İngilizce arayüzden alınmıştır; tabloda 
 | 3. Işık Önizleme | Fareyle ışığı gezdirme; 1–4 modları, 4 = sade doku ile haritalı hali yan yana |
 | 4. Döşeme Kontrolü | Seçilen haritayı 2x2, 3x3 ya da 4x4 döşeyerek ek yeri kontrolü |
 | 5. Testler | `test_operations.py` çalıştırılır, sonuçlar renkli gösterilir |
-| 6. OpenCV Doğrulama | OpenCV ile elle yazılmış NumPy karşılaştırması: doğruluk ve hız tabloları |
-| 7. Unity'de Kullanım | Unity'ye aktarma adımları, normal map yönü, sınırlılıklar |
+| 6. Unity'de Kullanım | Unity'ye aktarma adımları, normal map yönü, sınırlılıklar |
 
 **Işık Önizleme sekmesi.** Fareyi görselin üstünde gezdirdikçe ışık fare yönünden gelir. Karşılaştırma modunda solda haritasız sade doku, sağda normal map ile aydınlatılmış ve height map'ten türetilen AO eklenmiş hali aynı ışık altında görünür:
 
@@ -187,7 +186,7 @@ python -m examples.generate_sample_texture
 
 ## Testler ve doğrulama
 
-Windows'ta `test.bat` aşağıdaki iki adımı art arda çalıştırır.
+Windows'ta `test.bat` testleri çalıştırır. OpenCV ile doğrulama komutla ayrıca çalıştırılır.
 
 ### Testler
 
@@ -296,7 +295,7 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: sanal ortamı kurar, paketleri yükler
 ├── run.bat                        Windows: arayüzü açar
-├── test.bat                       Windows: testleri ve OpenCV–NumPy karşılaştırmasını çalıştırır
+├── test.bat                       Windows: testleri çalıştırır
 ├── uninstall.bat                  Windows: sanal ortamı ve önbelleği siler
 ├── docs/                          README'deki arayüz ekran görüntüleri
 └── texture_tool_project/
@@ -369,7 +368,7 @@ Image processing steps such as grayscale conversion, histogram equalization, Gau
 - **Normal map:** computed from the height map with Sobel; OpenGL style (Unity, Godot) or DirectX style (Unreal) output.
 - **Ambient occlusion:** a simple occlusion map derived from the height map.
 - **Tileable mode:** no visible seam when the texture is repeated side by side.
-- **Tabbed desktop interface:** map generation, an image for every pipeline step, light preview, tiling check, tests and verification in one window.
+- **Tabbed desktop interface:** map generation, an image for every pipeline step, light preview, tiling check and tests in one window.
 - **English / Turkish interface:** the interface language can be changed from the box at the top right of the window while the program is running.
 - **Light preview:** move the mouse to move the light and see what the normal map does to the texture; compares the plain texture with the mapped one side by side.
 - **Command-line tool:** generates the maps with a single command and can be used in scripts.
@@ -387,7 +386,7 @@ To install and run without typing commands, double-click the `.bat` files in the
 |---|---|
 | `install.bat` | Creates a virtual environment for this project (`texture_tool_project\.venv`) and installs the packages in `requirements.txt` (numpy, pillow, opencv-python) into it. It does not touch the Python packages installed on the system. Needs an internet connection. Safe to run again. |
 | `run.bat` | Opens the tabbed interface. The black console window stays open until the interface is closed; if something fails, the message appears there. |
-| `test.bat` | Runs the tests and the OpenCV–NumPy comparison and shows the results. |
+| `test.bat` | Runs the tests and shows the results. |
 | `uninstall.bat` | Undoes what `install.bat` did: deletes the virtual environment and Python's cache folders (`__pycache__`). Asks for confirmation first. It does not touch the project files, the examples, the maps you generated or the system Python. |
 
 The `.bat` files print their messages in English. `uninstall.bat` asks one yes/no question: press **Y** for yes, **N** for no.
@@ -442,7 +441,7 @@ python -m texture_tool.gui
 
 When the window opens, the sample stone texture is loaded and processed automatically. To use your own image, press "Choose image…", adjust the parameters, press "Generate maps", then write the outputs with "Save to folder…".
 
-**Interface language.** The interface is available in English and Turkish. The language is chosen from the **Language / Dil** box in the top right corner of the window; the change is applied immediately and the loaded image, the generated maps, the parameters and the test and verification results are kept. At startup Turkish is selected if the system language is Turkish, otherwise English. To set the language from the command line:
+**Interface language.** The interface is available in English and Turkish. The language is chosen from the **Language / Dil** box in the top right corner of the window; the change is applied immediately and the loaded image, the generated maps, the parameters and the test results are kept. At startup Turkish is selected if the system language is Turkish, otherwise English. To set the language from the command line:
 
 ```bash
 python -m texture_tool.gui --lang en    # or: --lang tr
@@ -459,8 +458,7 @@ The interface texts of both languages are kept in `texture_tool/i18n.py`. Text t
 | 3. Light Preview | Move the light with the mouse; modes 1–4, 4 = plain texture next to the mapped one |
 | 4. Tiling Check | Tiles the selected map 2x2, 3x3 or 4x4 to check for seams |
 | 5. Tests | Runs `test_operations.py` and shows the results in color |
-| 6. OpenCV Verification | OpenCV against hand-written NumPy: accuracy and speed tables |
-| 7. Using in Unity | Import steps for Unity, normal map direction, limitations |
+| 6. Using in Unity | Import steps for Unity, normal map direction, limitations |
 
 **Light preview tab.** As you move the mouse over the image, the light comes from the direction of the mouse. In comparison mode the left side shows the plain texture without maps, and the right side shows it lit with the normal map plus the AO derived from the height map, both under the same light:
 
@@ -519,7 +517,7 @@ python -m examples.generate_sample_texture
 
 ## Tests and verification
 
-On Windows, `test.bat` runs the two steps below one after the other.
+On Windows, `test.bat` runs the tests. The verification against OpenCV is run separately from the command line.
 
 ### Tests
 
@@ -628,7 +626,7 @@ game-texture-tool/
 ├── README.md
 ├── install.bat                    Windows: creates the virtual environment, installs the packages
 ├── run.bat                        Windows: opens the interface
-├── test.bat                       Windows: runs the tests and the OpenCV–NumPy comparison
+├── test.bat                       Windows: runs the tests
 ├── uninstall.bat                  Windows: deletes the virtual environment and the cache
 ├── docs/                          Interface screenshots used in this README
 └── texture_tool_project/

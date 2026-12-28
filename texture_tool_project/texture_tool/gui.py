@@ -6,7 +6,7 @@ Optional:  python -m texture_tool.gui --lang en   (or tr; default: system langua
 The interface is written with tkinter (it ships with Python, no extra
 dependency). NO image processing is done here: all computation is done by the
 same functions in maps.py / operations.py / preview.py, the interface only
-shows the results. Long jobs (generating maps, tests, verification) run in a
+shows the results. Long jobs (generating maps, tests) run in a
 background thread so the window does not freeze; results are handed to the
 main loop through a queue.
 
@@ -30,7 +30,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 from .__main__ import save_maps
-from .i18n import LANGUAGES, system_language, translate, translate_data
+from .i18n import LANGUAGES, system_language, translate
 from .maps import (ambient_occlusion, default_lighting_sigma, height_map_steps,
                    normal_map, to_uint8_gray)
 from .operations import histogram, sobel
@@ -141,8 +141,6 @@ class App:
         self.draw_pending = False
         self.busy = set()            # names of the background jobs that are running
         self.test_lines = []         # output of the last test run
-        self.accuracy_rows = []      # results of the last OpenCV verification
-        self.speed_rows = []
         self.notebook = None
 
         style = ttk.Style()
@@ -170,12 +168,11 @@ class App:
         # We remember which message each one shows, so it can be shown again
         # in the other language after a language change.
         self.texts = {name: tk.StringVar() for name in
-                      ("status", "input", "time", "tests", "verify", "tiling")}
+                      ("status", "input", "time", "tests", "tiling")}
         self.messages = {name: (None, {}) for name in self.texts}
         self.set_text("status", "status_ready")
         self.set_text("input", "no_image")
         self.set_text("tests", "tests_intro")
-        self.set_text("verify", "verify_intro")
 
         top = ttk.Frame(root)
         top.pack(fill="x", padx=6, pady=(6, 0))
@@ -250,7 +247,6 @@ class App:
         self._preview_tab()
         self._tiling_tab()
         self._tests_tab()
-        self._verify_tab()
         self._unity_tab()
         self.notebook.select(selected)
 
@@ -264,16 +260,13 @@ class App:
             self.draw_preview()
         for line in self.test_lines:
             self._insert_test_line(line)
-        self._fill_accuracy_table()
-        self._fill_speed_table()
         self._update_buttons()
         if "generate" in self.busy:
             self.busy_label.lift()                  # the new tabs must not cover it
 
     def _update_buttons(self):
         """A button is disabled while its own job is running."""
-        for button, job in ((self.generate_button, "generate"), (self.test_button, "tests"),
-                            (self.verify_button, "verify")):
+        for button, job in ((self.generate_button, "generate"), (self.test_button, "tests")):
             button.configure(state="disabled" if job in self.busy else "normal")
 
     # ----------------------------------------------------------- background jobs
@@ -738,78 +731,7 @@ class App:
         self.set_text("tests", "tests_all_passed" if exit_code == 0 else "tests_some_failed",
                       passed=passed, total=total)
 
-    # ====================================================== 6. OpenCV Verification
-
-    def _verify_tab(self):
-        tab = self._add_tab("tab_verify")
-        self.verify_button = self._job_header(tab, "run_verify", self.run_verification, "verify")
-
-        ttk.Label(tab, text=self.t("accuracy_title"), style="Heading.TLabel").pack(
-            anchor="w", pady=(12, 2))
-        self.accuracy_table = self._table(tab, [("col_operation", 190), ("col_largest_diff", 130),
-                                                ("col_tolerance", 90), ("col_result", 80),
-                                                ("col_note", 420)], 7)
-        ttk.Label(tab, text=self.t("speed_title"), style="Heading.TLabel").pack(
-            anchor="w", pady=(12, 2))
-        self.speed_table = self._table(tab, [("col_size", 100), ("col_operation", 200),
-                                             ("col_numpy", 120), ("col_opencv", 120),
-                                             ("col_ratio", 90)], 9)
-        ttk.Label(tab, foreground="#444", wraplength=1250,
-                  text=self.t("verify_note")).pack(anchor="w", pady=8)
-
-    def _table(self, parent, columns, row_count):
-        table = ttk.Treeview(parent, columns=[key for key, _ in columns], show="headings",
-                             height=row_count)
-        for key, width in columns:
-            table.heading(key, text=self.t(key))
-            table.column(key, width=width, anchor="w")
-        table.tag_configure("fail", foreground="#c0392b")
-        table.pack(anchor="w")
-        return table
-
-    def run_verification(self):
-        if PROJECT_FOLDER not in sys.path:
-            sys.path.insert(0, PROJECT_FOLDER)
-        import verify_opencv as verification
-        self.accuracy_rows, self.speed_rows = [], []
-        self._fill_accuracy_table()
-        self._fill_speed_table()
-        self.set_text("verify", "verify_accuracy_running", version=verification.cv2.__version__)
-
-        def run():
-            rows = [comparison() for comparison in verification.COMPARISONS]
-            self.queue.put((None, self._accuracy_ready, rows))
-            return verification.speed_table()
-        self.in_background("verify", run, self._speed_ready)
-
-    def _accuracy_ready(self, rows):
-        self.accuracy_rows = rows
-        self._fill_accuracy_table()
-        self.set_text("verify", "verify_speed_running")
-
-    def _speed_ready(self, rows):
-        self.speed_rows = rows
-        self._fill_speed_table()
-        self.set_text("verify", "verify_done")
-
-    def _fill_accuracy_table(self):
-        table = self.accuracy_table
-        table.delete(*table.get_children())
-        for name, difference, tolerance, note in self.accuracy_rows:
-            ok = difference <= tolerance
-            table.insert("", "end", tags=() if ok else ("fail",), values=(
-                translate_data(self.language, name), f"{difference:.2e}", f"{tolerance:.0e}",
-                self.t("result_pass" if ok else "result_fail"),
-                translate_data(self.language, note)))
-
-    def _fill_speed_table(self):
-        table = self.speed_table
-        table.delete(*table.get_children())
-        for size, name, t_numpy, t_ocv, ratio in self.speed_rows:
-            table.insert("", "end", values=(size, translate_data(self.language, name),
-                                            f"{t_numpy:.1f} ms", f"{t_ocv:.1f} ms", f"{ratio:.0f}x"))
-
-    # ========================================================== 7. Using in Unity
+    # ========================================================== 6. Using in Unity
 
     def _unity_tab(self):
         tab = self._add_tab("tab_unity")
