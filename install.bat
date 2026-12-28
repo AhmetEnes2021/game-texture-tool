@@ -53,7 +53,7 @@ echo.
 ".venv\Scripts\python.exe" -c "import numpy, PIL, cv2, tkinter" >nul 2>&1
 if errorlevel 1 (
     echo [WARNING] The installation finished but some modules could not be imported.
-    echo           Run test.bat to see the details.
+    echo           Run run.bat to see the details.
 ) else (
     echo Installation complete. Double-click run.bat to open the tool.
 )

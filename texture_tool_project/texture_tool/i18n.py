@@ -25,9 +25,7 @@ STRINGS = {
         "tab_steps": "2. Pipeline Steps",
         "tab_preview": "3. Light Preview",
         "tab_tiling": "4. Tiling Check",
-        "tab_tests": "5. Tests",
-        "tab_verify": "6. OpenCV Verification",
-        "tab_unity": "7. Using in Unity",
+        "tab_unity": "5. Using in Unity",
 
         # 1. Maps
         "input_image": "Input image",
@@ -158,39 +156,7 @@ STRINGS = {
         "tile_on": "ON (wrap)",
         "tile_off": "OFF (reflect)",
 
-        # 5. Tests
-        "run_tests": "Run the tests",
-        "tests_intro": "test_operations.py: grayscale, convolution (against a double-loop reference), "
-                       "Gaussian, Sobel, normal map, tile, histogram, AO, preview computations and speed.",
-        "tests_running": "Tests are running…",
-        "tests_all_passed": "All tests passed ({passed}/{total}).",
-        "tests_some_failed": "Some tests failed ({passed}/{total} passed).",
-        "tests_no_summary": "The test run ended without a summary (exit code {code}).",
-
-        # 6. OpenCV verification
-        "run_verify": "Run the verification",
-        "verify_intro": "The OpenCV-based operations of the tool are compared with the same algorithms "
-                        "written by hand in NumPy (verify_opencv.py), on the same input.",
-        "accuracy_title": "Accuracy (256x256 random image)",
-        "speed_title": "Speed (best of 3 runs)",
-        "col_operation": "Operation",
-        "col_largest_diff": "Largest difference",
-        "col_tolerance": "Tolerance",
-        "col_result": "Result",
-        "col_note": "Note",
-        "col_size": "Size",
-        "col_numpy": "NumPy (by hand)",
-        "col_opencv": "OpenCV",
-        "col_ratio": "Ratio",
-        "result_pass": "PASS",
-        "result_fail": "FAIL",
-        "verify_note": "Ratio = NumPy time / OpenCV time. OpenCV is written in C++ and optimized with "
-                       "SIMD processor instructions. The tool computes a wide Gaussian (σ ≥ 10) with the FFT.",
-        "verify_accuracy_running": "OpenCV {version}: computing accuracy…",
-        "verify_speed_running": "Accuracy is done. Measuring speed (can take 10-20 s)…",
-        "verify_done": "Verification finished.",
-
-        # 7. Using in Unity
+        # 5. Using in Unity
         "unity_sections": [
             ("Importing into Unity", [
                 "1. Normal map (_normal.png): in the Inspector set Texture Type = Normal map, Apply.",
@@ -230,9 +196,7 @@ STRINGS = {
         "tab_steps": "2. İşlem Adımları",
         "tab_preview": "3. Işık Önizleme",
         "tab_tiling": "4. Döşeme Kontrolü",
-        "tab_tests": "5. Testler",
-        "tab_verify": "6. OpenCV Doğrulama",
-        "tab_unity": "7. Unity'de Kullanım",
+        "tab_unity": "5. Unity'de Kullanım",
 
         # 1. Haritalar
         "input_image": "Girdi görseli",
@@ -361,39 +325,7 @@ STRINGS = {
         "tile_on": "AÇIK (wrap)",
         "tile_off": "KAPALI (reflect)",
 
-        # 5. Testler
-        "run_tests": "Testleri çalıştır",
-        "tests_intro": "test_operations.py: gri tonlama, konvolüsyon (çift döngülü referansla), "
-                       "Gaussian, Sobel, normal map, tile, histogram, AO, önizleme hesapları ve hız.",
-        "tests_running": "Testler çalışıyor…",
-        "tests_all_passed": "Tüm testler geçti ({passed}/{total}).",
-        "tests_some_failed": "Başarısız test var ({passed}/{total} geçti).",
-        "tests_no_summary": "Test çalışması özet vermeden bitti (çıkış kodu {code}).",
-
-        # 6. OpenCV doğrulama
-        "run_verify": "Doğrulamayı çalıştır",
-        "verify_intro": "Aracın OpenCV tabanlı işlemleri, aynı algoritmaların NumPy ile elle yazılmış "
-                        "halleriyle (verify_opencv.py) aynı girdide karşılaştırılır.",
-        "accuracy_title": "Doğruluk (256x256 rastgele görsel)",
-        "speed_title": "Hız (en iyi 3 ölçüm)",
-        "col_operation": "İşlem",
-        "col_largest_diff": "En büyük fark",
-        "col_tolerance": "Tolerans",
-        "col_result": "Sonuç",
-        "col_note": "Not",
-        "col_size": "Boyut",
-        "col_numpy": "NumPy (elle)",
-        "col_opencv": "OpenCV",
-        "col_ratio": "Oran",
-        "result_pass": "GEÇTİ",
-        "result_fail": "KALDI",
-        "verify_note": "Oran = NumPy süresi / OpenCV süresi. OpenCV C++ ile yazılmış ve SIMD işlemci "
-                       "komutlarıyla optimize edilmiştir. Araç geniş Gaussian'ı (σ ≥ 10) FFT ile hesaplar.",
-        "verify_accuracy_running": "OpenCV {version}: doğruluk hesaplanıyor…",
-        "verify_speed_running": "Doğruluk tamam. Hız ölçülüyor (10-20 sn sürebilir)…",
-        "verify_done": "Doğrulama bitti.",
-
-        # 7. Unity'de kullanım
+        # 5. Unity'de kullanım
         "unity_sections": [
             ("Unity'ye aktarma", [
                 "1. Normal map (_normal.png): Inspector'da Texture Type = Normal map, Apply.",
@@ -420,23 +352,6 @@ STRINGS = {
     },
 }
 
-# The verification script (verify_opencv.py) produces English operation names
-# and notes. In the Turkish interface they are replaced with these; a text
-# that is not listed here is shown as it is.
-DATA_TEXT = {
-    "tr": {
-        "Grayscale": "Gri tonlama",
-        "Convolution (reflect)": "Konvolüsyon (reflect)",
-        "Gaussian blur": "Gaussian bulanıklık",
-        "Histogram equalization": "Histogram eşitleme",
-        "filter2D, 3 different kernels": "filter2D, 3 farklı çekirdek",
-        "GaussianBlur; FFT for sigma >= 10": "GaussianBlur; sigma >= 10 için FFT",
-        "Sobel ksize=3, gy sign flipped (Y up)": "Sobel ksize=3, gy işareti ters (Y yukarı)",
-        "equalizeHist (rounding difference <= 1)": "equalizeHist (yuvarlama farkı <= 1)",
-    },
-}
-
-
 def translate(language, key, **values):
     """Return the interface text for a key in the given language. A key that is
     missing in that language falls back to English, so a forgotten translation
@@ -445,12 +360,6 @@ def translate(language, key, **values):
     if text is None:
         text = STRINGS[DEFAULT_LANGUAGE][key]
     return text.format(**values) if values else text
-
-
-def translate_data(language, text):
-    """Translate a text that comes from the verification script (operation name
-    or note). Unknown texts and the English interface keep the original."""
-    return DATA_TEXT.get(language, {}).get(text, text)
 
 
 def system_language():
